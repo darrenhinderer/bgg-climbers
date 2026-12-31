@@ -1,0 +1,40 @@
+{%- comment -%}
+  BGG Climbers - TRMNL recipe, Half H (half_horizontal) markup tab
+  Data (Polling strategy): https://darrenhinderer.github.io/bgg-climbers/data.json
+  Paste this whole file into the Half H tab of the recipe markup editor.
+
+  Data fields: week, games (top 5; each has rank, name, full_name, avg, move, cover).
+  cover is a 144 x 144 grayscale JPEG data URI, so TRMNL never fetches an image from BGG.
+
+  Layout: five columns (cover, name, move) on OG and on TRMNL X landscape.
+  TRMNL X portrait shows one row per game (rank, cover, name, avg and move) to fill
+  the taller view. The framework expects one title_bar, after the layout.
+{%- endcomment -%}
+<div class="layout layout--col layout--stretch-x gap--small">
+  <div class="columns columns--center grow lg:portrait:hidden">
+    {%- for g in games %}
+    <div class="column">
+      <div class="flex flex--col gap--xsmall">
+        <img class="image image-dither rounded w--24 h--24" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
+        <span class="title title--small text--center text--bold" data-clamp="2">{{ g.name | escape }}</span>
+        <span class="label label--large text--center">{{ g.move | escape }}</span>
+      </div>
+    </div>
+    {%- endfor %}
+  </div>
+
+  <div class="flex flex--col flex--evenly gap--none w--full grow h--min-0 hidden lg:portrait:flex">
+    {%- for g in games %}
+    <div class="flex flex--row flex--center-y gap--small w--full">
+      <span class="value value--large value--tnums shrink-0">#{{ g.rank }}</span>
+      <img class="image image-dither rounded w--16 h--16 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
+      <span class="title title--large text--bold w--min-0 grow" data-clamp="2">{{ g.name | escape }}</span>
+      <span class="label label--large text--right shrink-0">Avg {{ g.avg | escape }} · {{ g.move | escape }}</span>
+    </div>
+    {%- endfor %}
+  </div>
+</div>
+<div class="title_bar">
+  <span class="title">BGG Climbers</span>
+  <span class="instance">Week ending {{ week | escape }}</span>
+</div>

@@ -1,7 +1,8 @@
 # BGG Climbers for TRMNL
 
 This repository updates the TRMNL "BGG Climbers" screen (plugin id 595183) every
-week with no person and no AI in the loop.
+week with no person and no AI in the loop. It is also the source of the public
+TRMNL recipe for the same screen.
 
 - A GitHub Action runs on a schedule. It finds the newest
   "BGG Climbers by Rank - Week ending YYYY-MM-DD" geeklist on BoardGameGeek,
@@ -10,9 +11,8 @@ week with no person and no AI in the loop.
   144 x 144 grayscale JPEG data URIs. TRMNL never fetches an image from BGG, so
   the "Not rendered yet" problem with BGG cover URLs cannot come back.
 - The TRMNL plugin uses **Strategy = Polling** with the Pages URL as its
-  Polling URL. Its Full markup (`markup-full-polling.liquid`) renders the same
-  screen as the approved Static version: 800 x 480 Full layout, "BGG Climbers"
-  title bar, 5 equal columns, and the same footer.
+  Polling URL. Four markup files render the four recipe views on TRMNL OG and
+  TRMNL X (landscape and portrait): Full, Half H, Half V and Quadrant.
 
 No server, no TRMNL API key and no secrets are needed. The only thing that
 changes in the TRMNL account is one edit of the plugin settings and markup.
@@ -21,7 +21,10 @@ changes in the TRMNL account is one edit of the plugin settings and markup.
 
 | File | Purpose |
 | --- | --- |
-| `markup-full-polling.liquid` | Markup for the TRMNL plugin, Full tab (paste once) |
+| `markup-full-polling.liquid` | Markup for the Full tab: five columns on OG, one row per game on TRMNL X |
+| `markup-half-horizontal.liquid` | Markup for the Half H tab: five columns, or rows on X portrait |
+| `markup-half-vertical.liquid` | Markup for the Half V tab: five rows with cover, name and "Avg X.X · move" |
+| `markup-quadrant.liquid` | Markup for the Quadrant tab: five rows with rank, name and move (cover on X only) |
 | `scripts/update.py` | Finds the newest list, builds and checks `docs/data.json` |
 | `.github/workflows/update.yml` | Runs the script on a schedule or by hand |
 | `docs/data.json` | The data TRMNL polls (written by the script; do not edit by hand) |
@@ -52,8 +55,20 @@ No secrets are needed. The workflow uses the built-in `GITHUB_TOKEN`.
 ## TRMNL setup (one time)
 
 Plugin **BGG Climbers** (id 595183): Strategy = **Polling**, Polling URL
-`https://darrenhinderer.github.io/bgg-climbers/data.json`, then paste
-`markup-full-polling.liquid` into **Edit Markup -> Full**.
+`https://darrenhinderer.github.io/bgg-climbers/data.json`. Then paste one file
+into each markup tab of the plugin (or of the public recipe):
+
+| Tab | File |
+| --- | --- |
+| Full | `markup-full-polling.liquid` |
+| Half H | `markup-half-horizontal.liquid` |
+| Half V | `markup-half-vertical.liquid` |
+| Quadrant | `markup-quadrant.liquid` |
+
+A public recipe needs all four views, because people can place the recipe next
+to others in a mashup. Each file has one `layout` and one `title_bar`. The
+`title_bar` is a sibling after the layout, as the TRMNL framework requires. The
+markup uses framework classes only, with no custom fonts or inline CSS.
 
 ## Troubleshooting
 
