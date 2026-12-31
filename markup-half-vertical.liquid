@@ -1,30 +1,8 @@
 {%- comment -%}
   BGG Climbers - TRMNL recipe, Half V (half_vertical) markup tab
+  Paste markup-shared.liquid into the Shared tab FIRST. Then paste this file into
+  the Half V tab. The Shared tab holds the template "main" with all the markup;
+  this tab only calls it, with the view name and the item counts.
   Data (Polling strategy): https://darrenhinderer.github.io/bgg-climbers/data.json
-  Paste this whole file into the Half V tab of the recipe markup editor.
-
-  Data fields: week, games (top 5; each has rank, name, full_name, avg, move, cover).
-  cover is a 144 x 144 grayscale JPEG data URI, so TRMNL never fetches an image from BGG.
-  Move text: a climb of 10 or more places shows "up N"; a smaller climb shows "#a to #b".
-
-  Layout: five rows, each with a cover and the name over "Avg X.X · move".
-  Cover sizes: 64 px on OG, 112 px on TRMNL X landscape, 96 px on TRMNL X portrait.
-  The framework expects one title_bar, after the layout.
 {%- endcomment -%}
-<div class="layout layout--col layout--stretch-x gap--small">
-  <div class="flex flex--col flex--evenly gap--none w--full grow h--min-0">
-    {%- for g in games %}
-    <div class="flex flex--row flex--center-y gap--small w--full">
-      <img class="image image-dither rounded w--16 h--16 lg:w--28 lg:h--28 lg:portrait:w--24 lg:portrait:h--24 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
-      <div class="flex flex--col flex--left w--min-0 grow">
-        <span class="title title--small lg:title--large text--bold" data-clamp="2">{{ g.name | escape }}</span>
-        <span class="label label--base lg:label--large">Avg {{ g.avg | escape }} · {{ g.move | escape }}</span>
-      </div>
-    </div>
-    {%- endfor %}
-  </div>
-</div>
-<div class="title_bar">
-  <span class="title">BGG Climbers</span>
-  <span class="instance">Week ending {{ week | escape }}</span>
-</div>
+{% render "main", trmnl: trmnl, merge_variables: merge_variables, view: "half_vertical", showTitleBar: true, totalCount: 5, ogCount: 5, lgCount: 5, lgPortraitCount: 5 %}

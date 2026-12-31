@@ -11,8 +11,10 @@ TRMNL recipe for the same screen.
   144 x 144 grayscale JPEG data URIs. TRMNL never fetches an image from BGG, so
   the "Not rendered yet" problem with BGG cover URLs cannot come back.
 - The TRMNL plugin uses **Strategy = Polling** with the Pages URL as its
-  Polling URL. Four markup files render the four recipe views on TRMNL OG and
-  TRMNL X (landscape and portrait): Full, Half H, Half V and Quadrant.
+  Polling URL. One shared Liquid template (`markup-shared.liquid`) holds all the
+  markup for the four recipe views on TRMNL OG and TRMNL X (landscape and
+  portrait): Full, Half H, Half V and Quadrant. Each view tab is a thin render
+  call into that template, as TRMNL's Trending TV recipe does.
 
 No server, no TRMNL API key and no secrets are needed. The only thing that
 changes in the TRMNL account is one edit of the plugin settings and markup.
@@ -21,10 +23,11 @@ changes in the TRMNL account is one edit of the plugin settings and markup.
 
 | File | Purpose |
 | --- | --- |
-| `markup-full-polling.liquid` | Markup for the Full tab: five columns on OG, one row per game on TRMNL X |
-| `markup-half-horizontal.liquid` | Markup for the Half H tab: five columns, or rows on X portrait |
-| `markup-half-vertical.liquid` | Markup for the Half V tab: five rows with cover, name and "Avg X.X · move" |
-| `markup-quadrant.liquid` | Markup for the Quadrant tab: five rows with rank, name and move (cover on X only) |
+| `markup-shared.liquid` | Markup for the Shared tab: one Liquid template (`main`) with all the markup for the four views |
+| `markup-full-polling.liquid` | Markup for the Full tab: thin render call (OG columns, X rows) |
+| `markup-half-horizontal.liquid` | Markup for the Half H tab: thin render call (OG columns, X rows, X portrait list) |
+| `markup-half-vertical.liquid` | Markup for the Half V tab: thin render call (rows with cover, name and "Avg X.X · move") |
+| `markup-quadrant.liquid` | Markup for the Quadrant tab: thin render call (rows with rank, name and move; cover on X only) |
 | `scripts/update.py` | Finds the newest list, builds and checks `docs/data.json` |
 | `.github/workflows/update.yml` | Runs the script on a schedule or by hand |
 | `docs/data.json` | The data TRMNL polls (written by the script; do not edit by hand) |
@@ -56,19 +59,29 @@ No secrets are needed. The workflow uses the built-in `GITHUB_TOKEN`.
 
 Plugin **BGG Climbers** (id 595183): Strategy = **Polling**, Polling URL
 `https://darrenhinderer.github.io/bgg-climbers/data.json`. Then paste one file
-into each markup tab of the plugin (or of the public recipe):
+into each markup tab of the plugin (or of the public recipe). Fill **Shared
+first**: it defines the template that every view tab calls.
 
 | Tab | File |
 | --- | --- |
+| Shared | `markup-shared.liquid` (first) |
 | Full | `markup-full-polling.liquid` |
 | Half H | `markup-half-horizontal.liquid` |
 | Half V | `markup-half-vertical.liquid` |
 | Quadrant | `markup-quadrant.liquid` |
 
+TRMNL puts the Shared tab in front of every view tab before it renders. The
+Shared file defines `{% template main %}` with the layout, the item loops and
+the title bar; a view tab only calls `{% render "main", ... %}` and passes the
+view name and the item counts (`totalCount`, `ogCount`, `lgCount`,
+`lgPortraitCount`). The counts hide items per device width with `forloop.index`.
+The template gets `trmnl` and `merge_variables` as parameters; it uses no
+globals.
+
 A public recipe needs all four views, because people can place the recipe next
-to others in a mashup. Each file has one `layout` and one `title_bar`. The
-`title_bar` is a sibling after the layout, as the TRMNL framework requires. The
-markup uses framework classes only, with no custom fonts or inline CSS.
+to others in a mashup. Each rendered view has one `layout` and one `title_bar`
+that follows it, as the TRMNL framework requires. The markup uses framework
+classes only, with no custom fonts or inline CSS.
 
 ## Troubleshooting
 
