@@ -1,8 +1,8 @@
 {%- comment -%}
   BGG Climbers - TRMNL recipe, Half H (half_horizontal) markup tab
   Paste markup-shared.liquid into the Shared tab FIRST. Then paste this file into
-  the Half H tab. The Shared tab holds the template "main" with all the markup;
-  this tab only calls it, with the view name and the item counts.
+  the Half H tab. Shared holds the template "main" with all the markup; this tab
+  only calls it, with the view name and the item counts.
   Data (Polling strategy): https://darrenhinderer.github.io/bgg-climbers/data.json
 {%- endcomment -%}
-{% render "main", trmnl: trmnl, merge_variables: merge_variables, view: "half_horizontal", showTitleBar: true, totalCount: 5, ogCount: 5, lgCount: 5, lgPortraitCount: 5 %}
+{% render "main", trmnl: trmnl, games: games, week: week, view: "half_horizontal", showTitleBar: true, totalCount: 5, ogCount: 5, lgCount: 5, lgPortraitCount: 5 %}

@@ -72,11 +72,13 @@ first**: it defines the template that every view tab calls.
 
 TRMNL puts the Shared tab in front of every view tab before it renders. The
 Shared file defines `{% template main %}` with the layout, the item loops and
-the title bar; a view tab only calls `{% render "main", ... %}` and passes the
-view name and the item counts (`totalCount`, `ogCount`, `lgCount`,
-`lgPortraitCount`). The counts hide items per device width with `forloop.index`.
-The template gets `trmnl` and `merge_variables` as parameters; it uses no
-globals.
+the title bar; a view tab only calls `{% render "main", ... %}` and passes
+`trmnl`, `games`, `week`, the view name and the item counts (`totalCount`,
+`ogCount`, `lgCount`, `lgPortraitCount`). The counts hide items per device width
+with `forloop.index`. The template gets its data as parameters; it uses no
+globals. It reads the top-level `games` and `week` variables that the TRMNL
+renderer gives every tab. Do not rely on `merge_variables` inside
+`{% render %}`: on the TRMNL renderer it arrives empty there.
 
 A public recipe needs all four views, because people can place the recipe next
 to others in a mashup. Each rendered view has one `layout` and one `title_bar`
