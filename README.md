@@ -12,7 +12,9 @@ TRMNL recipe for the same screen.
   structured daily CSV files in
   [beefsack/bgg-ranking-historicals](https://github.com/beefsack/bgg-ranking-historicals),
   the source the weekly geeklist is built from. The geeklist items are the
-  fallback and supply the game order and art links.
+  fallback and supply the game order and art links. The item text also holds
+  the weight, player counts (best and suggested) and playing time; the script
+  reads those lines for every game and puts them in the weekly JSON and page.
 - `docs/data.json` holds the week, the list id, the top 10 game rows, the 10
   cover images as 144 x 144 grayscale JPEG data URIs, and two QR code PNG data
   URIs. TRMNL never fetches an image from BGG, so the "Not rendered yet"
@@ -28,7 +30,9 @@ TRMNL recipe for the same screen.
   `https://darrenhinderer.github.io/bgg-climbers/` (this week). The page is
   headed "Trending board games". Each row is one BoardGameGeek link: the
   larger, uncropped cover art (BGG 350 px fit, full aspect) and the game name
-  open the game's BoardGameGeek page together. The page also links to the
+  open the game's BoardGameGeek page together. Under the rating and move, the
+  page shows the game's weight, player counts (suggested and best) and playing
+  time, read from the geeklist item text. The page also links to the
   week's BGG geeklist, the per-week JSON and the GitHub repo. Older weeks stay
   at `https://darrenhinderer.github.io/bgg-climbers/w/<week>/` and are listed
   on the home page.
@@ -99,12 +103,12 @@ largest text in its row, larger than the rank, move and average text.
 | `assets/icon.svg` | Plugin icon: plain board game meeple silhouette, black on transparent, 512 x 512 |
 | `assets/icon.png` | PNG export of the icon (512 x 512, transparent) |
 | `scripts/update.py` | Finds the newest list, reads all games, builds and checks `docs/data.json` and the site pages |
-| `scripts/site_output.py` | Builds the site pages and the per-week JSON that `scripts/update.py` writes under `docs/` |
+| `scripts/site_output.py` | Builds the site pages and the per-week JSON that `scripts/update.py` writes under `docs/`; also reads and checks the weight, player counts and playing time lines in the geeklist item text |
 | `.github/workflows/update.yml` | Runs the script on a schedule or by hand |
 | `docs/data.json` | The top 10 for TRMNL (written by the script; do not edit by hand) |
 | `docs/index.html` | This week's full list page, the QR target (written by the script) |
 | `docs/w/<week>/index.html` | Full list page for one week, with cover art (written by the script; older weeks are kept) |
-| `docs/w/<week>/data.json` | Full weekly list as JSON: rank, name, avg, move, BGG link, large art link, plus `year`, `bgg_rank`, `prev_bgg_rank`, `geek_rating`, `ratings`, `new_ratings` and `avg_change` (written by the script) |
+| `docs/w/<week>/data.json` | Full weekly list as JSON: rank, name, avg, move, BGG link, large art link, plus `year`, `bgg_rank`, `prev_bgg_rank`, `geek_rating`, `ratings`, `new_ratings`, `avg_change`, `weight` (0–5, or `null`), `players_best` and `players_suggested` (text such as `5–6`, or `null`), and `playing_time` (text such as `30 min` or `30–60 min`, or `null`) (written by the script) |
 | `requirements.txt` | Python packages the script needs (Pillow, Segno) |
 
 ## Weekly run
