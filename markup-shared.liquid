@@ -1,5 +1,5 @@
 {%- comment -%}
-  Trending board games - TRMNL recipe, Shared markup tab
+  Trending Board Games - TRMNL recipe, Shared markup tab
   Data (Polling strategy): https://darrenhinderer.github.io/trending-board-games/data.json
   Paste this whole file into the Shared tab FIRST. Then paste each view file into
   its own tab:
@@ -21,15 +21,18 @@
 
   Data fields: week, list_id, list_name, qr, qr_lg, games (top 10; each has
   name, full_name, description, cover). description is the short text from the
-  BoardGameGeek game page. cover is a 144 x 144 grayscale JPEG data URI, so
-  TRMNL never fetches an image from BGG. qr and qr_lg are pure black and white
-  PNG data URIs (33 modules at 3 px and 7 px) that point to the Trending board
-  games site.
+  BoardGameGeek game page. cover is a 144 x 144
+  grayscale JPEG data URI, so TRMNL never fetches an image from BGG. qr and
+  qr_lg are pure black and white PNG data URIs (33 modules at 3 px and 7 px)
+  that point to the Trending Board Games site.
 
-  Full view: five columns and two rows. The top row shows the first five games
-  with cover, title and short description. The bottom row shows games 6 to 9
-  with cover and title only, and the QR code takes the tenth slot. There are
-  no rank numbers, averages or moves: the order reads left to right.
+  Full view: four featured games on top, each with a larger cover, regular
+  weight title and short description. A compact strip below shows games 5 to
+  9 with cover and title only, plus the QR code as the sixth slot. On the
+  portrait view the strip wraps to three columns. Titles and descriptions are
+  cut at word boundaries with a real ellipsis, matching the Trending TV text
+  style (regular title, bold description). There are no rank numbers, averages
+  or moves: the order reads left to right, then top to bottom.
   The framework expects one title_bar, as a sibling after the layout.
 {%- endcomment -%}
 {% template main %}
@@ -39,37 +42,40 @@
 {%- assign qr_img_lg = qr_lg | default: merge_variables.qr_lg -%}
 <div class="layout layout--col layout--stretch-x gap--small">
 {%- if view == "full" %}
-  <div class="grid grid--cols-5 gap--small">
-    {%- for g in games_list limit: 5 %}
-    <div class="flex flex--col flex--center-x gap--xsmall w--full h--full">
-      <img class="image image-dither rounded w--28 h--28 lg:w--48 lg:h--48 lg:portrait:w--32 lg:portrait:h--32 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
-      <span class="title title--base lg:title--large lg:portrait:title--base text--bold lg:text--regular w--full" data-clamp="2" data-clamp-lg="3">{{ g.name | escape }}</span>
-      <span class="description description--large w--full" data-clamp="4">{{ g.description | escape }}</span>
+  <div class="grid grid--cols-4 gap--small">
+    {%- for g in games_list limit: 4 %}
+    <div class="flex flex--col flex--center-x flex--top gap--xsmall w--full h--full">
+      <img class="image image-dither rounded w--36 h--36 lg:w--52 lg:h--52 lg:portrait:w--44 lg:portrait:h--44 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
+      <span class="title title--small text--regular w--full">{{ g.name | truncatewords: 4, "…" | escape }}</span>
+      {%- if g.description %}
+      <span class="description description--large w--full lg:hidden">{{ g.description | truncatewords: 12, "…" | escape }}</span>
+      <span class="description description--large w--full hidden lg:block">{{ g.description | truncatewords: 20, "…" | escape }}</span>
+      {%- endif %}
     </div>
     {%- endfor %}
   </div>
-  <div class="grid grid--cols-5 gap--small">
-    {%- for g in games_list limit: 4 offset: 5 %}
-    <div class="flex flex--col flex--center-x gap--xsmall w--full h--full">
-      <img class="image image-dither rounded w--28 h--28 lg:w--48 lg:h--48 lg:portrait:w--32 lg:portrait:h--32 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
-      <span class="title title--base lg:title--large lg:portrait:title--base text--bold lg:text--regular w--full" data-clamp="2" data-clamp-lg="3">{{ g.name | escape }}</span>
+  <div class="grid grid--cols-6 lg:portrait:grid--cols-3 gap--small">
+    {%- for g in games_list limit: 5 offset: 4 %}
+    <div class="flex flex--col flex--center-x flex--top gap--xsmall w--full h--full">
+      <img class="image image-dither rounded w--20 h--20 lg:w--36 lg:h--36 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
+      <span class="title title--small text--regular w--full">{{ g.name | truncatewords: 3, "…" | escape }}</span>
     </div>
     {%- endfor %}
-    <div class="flex flex--col flex--center gap--xsmall w--full h--full">
+    <div class="flex flex--col flex--center-x flex--top gap--xsmall w--full h--full">
       {%- if qr_img %}
-      <img class="image w--24 h--24 lg:hidden" src="{{ qr_img }}" alt="QR code: full weekly list on Trending board games">
+      <img class="image w--24 h--24 lg:hidden" src="{{ qr_img }}" alt="QR code: full weekly list on Trending Board Games">
       {%- endif %}
       {%- if qr_img_lg %}
-      <img class="image hidden lg:block w--32 h--32" src="{{ qr_img_lg }}" alt="QR code: full weekly list on Trending board games">
+      <img class="image hidden lg:block w--32 h--32" src="{{ qr_img_lg }}" alt="QR code: full weekly list on Trending Board Games">
       {%- endif %}
     </div>
   </div>
 {%- elsif view == "half_horizontal" %}
   <div class="grid grid--cols-5 gap--small lg:gap--medium">
     {%- for g in games_list limit: 5 %}
-    <div class="flex flex--col flex--center-x gap--xsmall w--full h--full">
-      <img class="image image-dither rounded w--24 h--24 lg:w--48 lg:h--48 lg:portrait:w--32 lg:portrait:h--32 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
-      <span class="title title--base lg:title--large lg:portrait:title--base text--bold w--full" data-clamp="2">{{ g.name | escape }}</span>
+    <div class="flex flex--col flex--center-x flex--top gap--xsmall w--full h--full">
+      <img class="image image-dither rounded w--32 h--32 lg:w--48 lg:h--48 lg:portrait:w--32 lg:portrait:h--32 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
+      <span class="title title--small text--regular w--full">{{ g.name | truncatewords: 4, "…" | escape }}</span>
     </div>
     {%- endfor %}
   </div>
@@ -79,8 +85,10 @@
     <div class="flex flex--row flex--center-y gap--small w--full">
       <img class="image image-dither rounded w--12 h--12 lg:w--24 lg:h--24 lg:portrait:w--20 lg:portrait:h--20 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
       <div class="flex flex--col flex--left w--min-0 grow">
-        <span class="title title--base lg:title--large lg:portrait:title--base text--bold" data-clamp="1">{{ g.name | escape }}</span>
-        <span class="description" data-clamp="2">{{ g.description | escape }}</span>
+        <span class="title title--small text--regular">{{ g.name | truncatewords: 4, "…" | escape }}</span>
+        {%- if g.description %}
+        <span class="description description--large">{{ g.description | truncatewords: 11, "…" | escape }}</span>
+        {%- endif %}
       </div>
     </div>
     {%- endfor %}
@@ -90,7 +98,7 @@
     {%- for g in games_list limit: 5 %}
     <div class="flex flex--row flex--center-y gap--small w--full">
       <img class="image image-dither rounded w--6 h--6 lg:w--12 lg:h--12 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
-      <span class="title title--small lg:title--base text--bold w--min-0 grow" data-clamp="1">{{ g.name | escape }}</span>
+      <span class="title title--small text--regular w--min-0 grow">{{ g.name | truncatewords: 4, "…" | escape }}</span>
     </div>
     {%- endfor %}
   </div>
@@ -98,7 +106,7 @@
 </div>
 {%- if showTitleBar %}
 <div class="title_bar">
-  <span class="title">Trending board games</span>
+  <span class="title">Trending Board Games</span>
   {%- if view == "half_vertical" or view == "quadrant" %}
   <span class="instance">{{ week_text | escape }}</span>
   {%- else %}

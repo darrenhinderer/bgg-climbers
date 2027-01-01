@@ -1,6 +1,6 @@
-# Trending board games for TRMNL
+# Trending Board Games for TRMNL
 
-This repository updates the TRMNL **Trending board games** screen (plugin id
+This repository updates the TRMNL **Trending Board Games** screen (plugin id
 595183) every week with no person and no AI in the loop. It is also the source
 of the public TRMNL recipe for the same screen.
 
@@ -31,7 +31,7 @@ of the public TRMNL recipe for the same screen.
   call into that template, as TRMNL's Trending TV recipe does.
 - The QR code in `data.json` opens the weekly list page on the Pages site:
   `https://darrenhinderer.github.io/trending-board-games/` (this week). The page
-  is headed "Trending board games". Each row is one BoardGameGeek link: the
+  is headed "Trending Board Games". Each row is one BoardGameGeek link: the
   larger, uncropped cover art (BGG 350 px fit, full aspect) and the game name
   open the game's BoardGameGeek page together. Under the rating and move, the
   page shows the game's short description from BGG, and its weight, player
@@ -77,19 +77,27 @@ about 79 KB with 10 covers at quality 75.
 
 | View | What it shows |
 | --- | --- |
-| Full | Five columns and two rows. The top row shows games 1 to 5 with cover, title and short description. The bottom row shows games 6 to 9 with cover and title only, and the QR code takes the tenth slot. |
+| Full | Four featured games across the top with larger covers, title and short description. A compact strip below shows games 5 to 9 with cover and title only, plus the QR code as the sixth slot. On the portrait view the strip wraps to three columns. |
 | Half H | Games 1 to 5 in one row with cover and title. |
 | Half V | Games 1 to 5 in rows with cover, title and short description. |
 | Quadrant | Games 1 to 5 in rows with small cover and title. |
 
 There are no rank numbers, averages or moves on the screen: the list order
 reads left to right on Full and Half H, and top to bottom on Half V and
-Quadrant. The game name is the largest text in each cell, and the description
-is clamped to four lines in Full and two lines in Half V. The QR code shows in
-the Full view only: 96 px on TRMNL OG and 230 px on TRMNL X, in the tenth slot
-of the bottom row. Each rendered view has one `layout` and one `title_bar` that
-follows it. On Half V and Quadrant the title bar shows the brand and the week
-date only, so both fit in the narrow view.
+Quadrant. The title bar says **Trending Board Games**, and there are no rank,
+rating or movement numbers. The Full view keeps the 4-column Trending TV
+rhythm on top and adds the compact strip to show more games. Titles use the
+regular weight title style (`title title--small text--regular`); descriptions
+use `description description--large`, the same font size and style as
+Trending TV. Text is cut at word boundaries with a real ellipsis
+character (`…`): titles use up to four words (three in the Full strip), Full
+descriptions use up to 12 words on TRMNL OG and 20 words on TRMNL X, and Half
+V descriptions use up to 11 words. The markup uses no `data-clamp` and no bold
+title class. The QR code shows in the Full view only: 96 px on TRMNL OG and
+230 px on TRMNL X, as the sixth slot of the compact strip. Each rendered view
+has one `layout` and one `title_bar` that follows it. On Half V and Quadrant
+the title bar shows the brand and the week date only, so both fit in the
+narrow view.
 
 ## Files
 
@@ -127,7 +135,7 @@ screen) stays in place. The log names the failed step.
 
 ## Manual runs
 
-**Actions -> Update Trending board games screen -> Run workflow** has three
+**Actions -> Update Trending Board Games screen -> Run workflow** has three
 optional inputs:
 
 - `list_id`: publish a specific geeklist id instead of the newest list.
@@ -138,7 +146,7 @@ No secrets are needed. The workflow uses the built-in `GITHUB_TOKEN`.
 
 ## TRMNL setup (one time)
 
-Plugin **Trending board games** (id 595183): Strategy = **Polling**, Polling URL
+Plugin **Trending Board Games** (id 595183): Strategy = **Polling**, Polling URL
 `https://darrenhinderer.github.io/trending-board-games/data.json`. Then paste
 one file into each markup tab of the plugin (or of the public recipe). Fill
 **Shared first**: it defines the template that every view tab calls.
@@ -159,7 +167,7 @@ field is no longer used; remove it if it is still in the plugin settings.
   name: About This Plugin
   category: games
   field_type: author_bio
-  description: "Top 10 trending board games on BoardGameGeek each week, taken from the weekly BGG Climbers by Rank geeklist. Each game shows its cover, title and short description, with no rank numbers or averages. The Full view uses two rows of games and a QR code in the tenth slot that opens the full weekly list on the weekly list site. Data updates every week by itself; no API key is needed."
+  description: "Top 10 trending board games on BoardGameGeek each week, taken from the weekly BGG Climbers by Rank geeklist. Each game shows its cover, title and short description, with no rank numbers or averages. The Full view shows four featured games and a compact strip of five more games, with a QR code that opens the full weekly list on the weekly list site. Data updates every week by itself; no API key is needed."
   github_url: https://github.com/darrenhinderer/trending-board-games
   email_address: darren.hinderer@gmail.com
 ```
