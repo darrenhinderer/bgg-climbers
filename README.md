@@ -56,10 +56,12 @@ markup and icon.
 | `qr_lg` | 231 x 231 px pure black and white PNG data URI (33 modules at 7 px) for TRMNL X |
 | `games` | Top 10 games in list order |
 
-Each game row has `name`, `full_name`, `description` and `cover`. `description`
-is the BGG short description with whitespace normalized, up to 300 characters,
-or `null` when BGG has none. The plugin screen shows no rank, rating or move
-numbers, so `docs/data.json` does not carry `rank`, `avg`, `move` or `bgg_url`.
+Each game row has `name`, `full_name`, `description` and `cover`. The plugin
+screen shows `full_name` in every title, and uses `name` only when `full_name`
+is empty. `description` is the BGG short description with whitespace
+normalized, up to 300 characters, or `null` when BGG has none. The plugin
+screen shows no rank, rating or move numbers, so `docs/data.json` does not
+carry `rank`, `avg`, `move` or `bgg_url`.
 The full weekly JSON keeps those fields. Both QR codes point to
 `https://darrenhinderer.github.io/trending-board-games/`;
 they come from the pure-Python `segno` package as 1-bit PNGs with whole-pixel
@@ -87,16 +89,20 @@ reads left to right on Full and Half H, and top to bottom on Half V and
 Quadrant. The title bar says **Trending Board Games**, and there are no rank,
 rating or movement numbers. The Full view keeps the 4-column Trending TV
 rhythm on top and adds the compact strip to show more games. Titles use the
-regular weight title style (`title title--base text--regular`): 21 px on
+regular weight title style (`title text--base text--regular`): 16 px on
 TRMNL OG and TRMNL X. Descriptions use
-`description description--large text--regular`: 16 px, also regular weight
-(font weight 400). `text--regular` overrides the bold weight that
-`description--large` has in the framework, so the title is one size step
-larger than the description on every view. Titles keep the full game name and
-use one line with a real CSS ellipsis (`white-space: nowrap; overflow: hidden;
-text-overflow: ellipsis` on the title span): only the end that does not fit is
-replaced by `…`. The framework has no ellipsis utility class, so those three
-properties are the only inline CSS. Descriptions are cut at word boundaries
+`text--small text--regular`, also regular weight (font weight 400): 12 px on
+TRMNL OG and 13 px on TRMNL X. The framework's high-density small size
+(`--font-small-font-size`) is 13 px on TRMNL X; it has no 12 px text role on
+that screen. `text--regular` keeps both at weight 400, and the title stays one
+native size step larger than the description on every view. Titles show
+`full_name` from `docs/data.json` (`name` is the fallback when `full_name` is
+empty) and wrap to at most two lines with a real CSS ellipsis
+(`display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+overflow: hidden; text-overflow: ellipsis` on the title span). Short titles stay
+on one line. Only a title that still does not fit gets `…` at the end of the
+second line. The framework has no ellipsis utility class, so those properties
+are the only inline CSS. Descriptions are cut at word boundaries
 with a real ellipsis character (`…`): Full descriptions use up to 12 words on
 TRMNL OG and 20 words on TRMNL X, and Half V descriptions use up to 11 words.
 The markup uses no `data-clamp` and no bold class. The QR code shows in the
@@ -194,8 +200,8 @@ A public recipe needs all four views, because people can place the recipe next
 to others in a mashup. Each rendered view has one `layout` and one `title_bar`
 that follows it, as the TRMNL framework requires. The markup uses framework
 classes, with no custom fonts. One small inline CSS rule on the title span
-gives the single-line ellipsis, because the framework has no ellipsis utility
-class.
+gives the two-line clamp with ellipsis, because the framework has no ellipsis
+utility class.
 
 ## Troubleshooting
 
