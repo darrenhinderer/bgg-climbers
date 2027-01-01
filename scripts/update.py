@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the screen data for the "BGG Climbers" TRMNL plugin.
+"""Build the screen data for the "Trending board games" TRMNL plugin.
 
 What it does:
   1. Reads the "BGG Rank and Rating Climbers Index" geeklist on BoardGameGeek
@@ -9,8 +9,8 @@ What it does:
      items as a fallback. The top 10 go to the screen.
   3. Turns the 10 covers into 144 x 144 grayscale JPEG data URIs, so TRMNL
      never fetches an image from BGG.
-  4. Makes pure black and white QR codes (87 px for TRMNL OG, 203 px for
-     TRMNL X) that point to the BGG Climbers site, as PNG data URIs.
+  4. Makes pure black and white QR codes (99 px for TRMNL OG, 231 px for
+     TRMNL X) that point to the Trending board games site, as PNG data URIs.
   5. Checks every value, then writes:
        docs/data.json                         the top 10, read by TRMNL
        docs/w/<week>/data.json                the full weekly list as JSON (with cover links)
@@ -51,6 +51,7 @@ from site_output import (
     REPO_URL,
     SITE_BASE,
     WEEK_RE,
+    add_descriptions,
     list_item_details,
     read_existing_week,
     render_page,
@@ -86,10 +87,9 @@ IMAGE_SIZE = 144                  # px; matches w--36 h--36 in the markup
 COVER_QUALITIES = (75, 65, 55, 45)  # lower the JPEG quality if the payload is too big
 MAX_PAYLOAD_BYTES = 90 * 1024
 
-# QR code: points to the BGG Climbers site. The URL stays short enough for a
-# 29-module (version 3) code at whole-pixel scales: 87 px for TRMNL OG
-# (800 x 480) and 203 px for TRMNL X (shown at 96 CSS px, about 173 device px
-# on the 1.8x panel).
+# QR code: points to the Trending board games site. The URL stays short enough
+# for a 33-module (version 4) code at whole-pixel scales: 99 px for TRMNL OG
+# (800 x 480) and 231 px for TRMNL X.
 QR_ERROR = "l"
 QR_OG_SCALE = 3
 QR_X_SCALE = 7
@@ -641,7 +641,7 @@ def _env_flag(name: str) -> bool:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Build docs/data.json for the BGG Climbers TRMNL plugin."
+        description="Build docs/data.json for the Trending board games TRMNL plugin."
     )
     parser.add_argument(
         "--list-id",
@@ -700,10 +700,11 @@ def main(argv: list[str] | None = None) -> int:
         except UpdateError as exc:
             print(f"Structured ranking data not used ({exc}); reading the BGG geeklist items instead.")
             all_games = read_games_from_entries(list_id, entries)
+        add_descriptions(all_games)
         validate_full_list(week, all_games)
         top_games = all_games[:TOP_N]
         games = [
-            {key: game[key] for key in ("rank", "name", "full_name", "avg", "move", "bgg_url")}
+            {key: game[key] for key in ("rank", "name", "full_name", "avg", "move", "bgg_url", "description")}
             for game in top_games
         ]
         print(f"List: {name} (geeklist {list_id}, {len(all_games)} games)")
