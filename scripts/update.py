@@ -4,14 +4,19 @@
 What it does:
   1. Reads the "BGG Rank and Rating Climbers Index" geeklist on BoardGameGeek
      and picks the newest "BGG Climbers by Rank - Week ending YYYY-MM-DD" list.
-  2. Reads the top 10 games of that list from the BoardGameGeek JSON API.
+  2. Reads every game of that list from the BoardGameGeek JSON API, page by
+     page, and keeps the top 10 for the screen.
   3. Downloads the 10 covers and turns each one into a 144 x 144 grayscale JPEG
      data URI. TRMNL never has to fetch an image from BGG.
   4. Makes a black and white QR code (29 modules, whole pixels, no grey) that
-     points to the week's geeklist, at 87 px (for TRMNL OG) and 203 px (for
-     TRMNL X), and adds both as PNG data URIs.
-  5. Checks every value, then writes docs/data.json (read by the TRMNL plugin
-     with the Polling strategy) and docs/index.html.
+     points to the BGG Climbers site (https://darrenhinderer.github.io/bgg-climbers/),
+     at 87 px (for TRMNL OG) and 203 px (for TRMNL X), and adds both as PNG
+     data URIs.
+  5. Checks every value, then writes:
+       docs/data.json                         the top 10, read by TRMNL
+       docs/w/<week>/data.json                the full weekly list as JSON
+       docs/w/<week>/index.html               the full weekly list page
+       docs/index.html                        this week's page, with links to older weeks
 
 The move text is an arrow and a number: "\u2191 825" when a game climbed that
 many places, "\u2193 3" when a game dropped.
@@ -66,13 +71,18 @@ IMAGE_SIZE = 144                  # px; matches w--36 h--36 in the markup
 COVER_QUALITIES = (75, 65, 55, 45)  # lower the JPEG quality if the payload is too big
 MAX_PAYLOAD_BYTES = 90 * 1024
 
-# QR code: points to the week's geeklist. 29 modules at whole-pixel scales:
-# 87 px for TRMNL OG (800 x 480) and 203 px for TRMNL X (shown at 113 CSS px,
-# which is 203.4 device pixels on the 1.8x panel).
+# QR code: points to the BGG Climbers site. The URL stays short enough for a
+# 29-module (version 3) code at whole-pixel scales: 87 px for TRMNL OG
+# (800 x 480) and 203 px for TRMNL X (shown at 96 CSS px, about 173 device px
+# on the 1.8x panel).
+SITE_BASE = "https://darrenhinderer.github.io/bgg-climbers/"
 QR_ERROR = "l"
 QR_OG_SCALE = 3
 QR_X_SCALE = 7
 GEEKLIST_URL = "https://boardgamegeek.com/geeklist/"
+GAME_URL = "https://boardgamegeek.com/boardgame/"
+REPO_URL = "https://github.com/darrenhinderer/bgg-climbers"
+QR_URL = SITE_BASE
 
 LIST_NAME_RE = re.compile(r"^BGG Climbers by Rank - Week ending (\d{4}-\d{2}-\d{2})$")
 WEEK_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -269,16 +279,37 @@ def _trim_to_words(text: str, limit: int) -> str:
     return cut[:limit]
 
 
-def read_top_games(list_id: str) -> list[dict]:
-    """Read the first TOP_N games of a geeklist, in list order."""
-    data = api_get(f"/api/listitem?listid={list_id}&page=1")
-    items = data.get("data")
-    if not isinstance(items, list) or len(items) < TOP_N:
-        count = len(items) if isinstance(items, list) else "none"
-        raise UpdateError(f"geeklist {list_id}: expected at least {TOP_N} items, got {count}")
+def read_list_items(list_id: str) -> list[dict]:
+    """Return every entry of a geeklist, page by page, in list order."""
+    entries: list[dict] = []
+    page = 1
+    while True:
+        data = api_get(f"/api/listitem?listid={list_id}&page={page}")
+        items = data.get("data")
+        pagination = data.get("pagination") or {}
+        if not isinstance(items, list) or not items:
+            raise UpdateError(f"geeklist {list_id} page {page}: no items in the answer")
+        entries.extend(items)
+        try:
+            total = int(pagination.get("total") or 0)
+            per_page = int(pagination.get("perPage") or 0)
+        except (TypeError, ValueError):
+            total = per_page = 0
+        if per_page <= 0 or page * per_page >= total or page >= 40:
+            break
+        page += 1
+    if len(entries) < TOP_N:
+        raise UpdateError(
+            f"geeklist {list_id}: expected at least {TOP_N} items, got {len(entries)}"
+        )
+    return entries
 
+
+def read_games(list_id: str) -> list[dict]:
+    """Read every game of a geeklist, in list order (rank 1 = first item)."""
+    entries = read_list_items(list_id)
     games = []
-    for position, entry in enumerate(items[:TOP_N], start=1):
+    for position, entry in enumerate(entries, start=1):
         item = entry.get("item") or {}
         full_name = " ".join((item.get("name") or "").split())
         if not full_name:
@@ -289,6 +320,10 @@ def read_top_games(list_id: str) -> list[dict]:
         if not isinstance(average, (int, float)) or isinstance(average, bool) or not 1 <= average <= 10:
             raise UpdateError(f"{full_name}: average rating is missing or odd: {average!r}")
 
+        game_id = str(item.get("id") or "")
+        if not game_id.isdigit():
+            raise UpdateError(f"{full_name}: game id is missing or odd: {game_id!r}")
+
         games.append(
             {
                 "rank": position,
@@ -296,6 +331,7 @@ def read_top_games(list_id: str) -> list[dict]:
                 "full_name": full_name,
                 "avg": f"{average:.1f}",
                 "move": move_text(entry.get("body") or "", full_name),
+                "bgg_url": GAME_URL + game_id,
                 "cover_url": cover_url_of(entry, full_name),
             }
         )
@@ -400,11 +436,10 @@ def validate(payload: dict) -> None:
     list_id = payload.get("list_id", "")
     if not isinstance(list_id, str) or not list_id.isdigit():
         raise UpdateError(f"bad list_id: {list_id!r}")
-    list_url = GEEKLIST_URL + list_id
     if not isinstance(payload.get("list_name"), str) or not payload["list_name"].strip():
         raise UpdateError("missing list_name")
-    validate_qr("qr", payload.get("qr"), QR_OG_SCALE, list_url)
-    validate_qr("qr_lg", payload.get("qr_lg"), QR_X_SCALE, list_url)
+    validate_qr("qr", payload.get("qr"), QR_OG_SCALE, QR_URL)
+    validate_qr("qr_lg", payload.get("qr_lg"), QR_X_SCALE, QR_URL)
 
     games = payload.get("games")
     if not isinstance(games, list) or len(games) != TOP_N:
@@ -453,6 +488,27 @@ def validate(payload: dict) -> None:
             raise UpdateError(f"game {index}: cover JPEG cannot be read: {exc}") from exc
 
 
+def validate_full_list(week: str, games: list[dict]) -> None:
+    """Check the full weekly list that goes to the site page and JSON."""
+    if not isinstance(games, list) or len(games) < TOP_N:
+        count = len(games) if isinstance(games, list) else "none"
+        raise UpdateError(f"full list: expected at least {TOP_N} games, found {count}")
+    for index, game in enumerate(games, start=1):
+        if game.get("rank") != index:
+            raise UpdateError(f"full list game {index}: rank is {game.get('rank')!r}")
+        name = game.get("full_name", "")
+        if not isinstance(name, str) or not name.strip():
+            raise UpdateError(f"full list game {index}: missing full name")
+        if not isinstance(game.get("avg"), str) or not AVG_RE.match(game["avg"]):
+            raise UpdateError(f"full list game {index}: bad average {game.get('avg')!r}")
+        move = game.get("move")
+        if not isinstance(move, str) or not MOVE_RE.match(move):
+            raise UpdateError(f"full list game {index}: bad move text {move!r}")
+        url = game.get("bgg_url", "")
+        if not isinstance(url, str) or not url.startswith(GAME_URL) or not url[len(GAME_URL):].isdigit():
+            raise UpdateError(f"full list game {index}: bad BGG link {url!r}")
+
+
 def serialize(payload: dict) -> bytes:
     return (json.dumps(payload, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
 
@@ -466,52 +522,256 @@ def read_existing_week(path: Path) -> str | None:
     return week if isinstance(week, str) else None
 
 
+def write_if_changed(path: Path, content: bytes) -> None:
+    if path.exists() and path.read_bytes() == content:
+        return
+    write_atomic(path, content)
+
+
 def write_atomic(path: Path, content: bytes) -> None:
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_bytes(content)
     os.replace(tmp, path)
 
 
-def write_index(path: Path, payload: dict) -> None:
-    """Write a small status page. It is not used by TRMNL; it shows Pages is live."""
-    rows = "\n".join(
-        "      <tr><td>{rank}</td><td>{name}</td><td>{avg}</td><td>{move}</td></tr>".format(
-            rank=game["rank"],
-            name=html.escape(game["name"]),
-            avg=html.escape(game["avg"]),
-            move=html.escape(game["move"]),
+def week_url(week: str) -> str:
+    return f"{SITE_BASE}w/{week}/"
+
+
+def move_html(move: str) -> str:
+    """Return the move text with a style class for climb or drop."""
+    direction = "up" if move.startswith("\u2191") else "down"
+    return f'<span class="move {direction}">{html.escape(move)}</span>'
+
+
+def render_page(week: str, list_name: str, list_id: str, games: list[dict], archive: list[str], is_home: bool) -> str:
+    """Build one static weekly list page, made for phones first."""
+    rows = []
+    for game in games:
+        rows.append(
+            "      <li class=\"row\">"
+            f"<span class=\"rank\" aria-hidden=\"true\">{game['rank']}</span>"
+            "<div class=\"body\">"
+            f"<a class=\"game\" href=\"{html.escape(game['bgg_url'])}\">{html.escape(game['name'])}</a>"
+            "<div class=\"meta\">"
+            f"<span class=\"avg\">Avg {html.escape(game['avg'])}</span>"
+            f"{move_html(game['move'])}"
+            "</div>"
+            "</div>"
+            "</li>"
         )
-        for game in payload["games"]
-    )
-    document = f"""<!DOCTYPE html>
+    rows_html = "\n".join(rows)
+    archive_html = ""
+    if archive:
+        links = "\n".join(
+            f'      <li><a href="/w/{w}/">Week ending {w}</a></li>' for w in archive
+        )
+        archive_html = f"""
+  <section class="archive">
+    <h2>Earlier weeks</h2>
+    <ul>
+{links}
+    </ul>
+  </section>"""
+    count = len(games)
+    noun = "climber" if count == 1 else "climbers"
+    geeklist = f"{GEEKLIST_URL}{list_id}"
+    canonical = SITE_BASE if is_home else week_url(week)
+    json_href = f"/w/{week}/data.json"
+    return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BGG Climbers - week ending {payload["week"]}</title>
+  <title>BGG Climbers - week ending {week}</title>
+  <meta name="description" content="The {count} games that climbed the most on BoardGameGeek, week ending {week}.">
+  <link rel="canonical" href="{canonical}">
   <style>
-    body {{ font-family: system-ui, sans-serif; margin: 24px; color: #111; }}
-    td, th {{ padding: 4px 12px 4px 0; text-align: left; }}
+    :root {{
+      --ink: #141414;
+      --muted: #5c5a54;
+      --paper: #f6f4ee;
+      --card: #ffffff;
+      --line: #e3dfd4;
+      --accent: #1d5c45;
+      --up: #1d5c45;
+      --down: #9a3412;
+    }}
+    * {{ box-sizing: border-box; }}
+    html {{ background: var(--paper); }}
+    body {{
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.4;
+      -webkit-text-size-adjust: 100%;
+    }}
+    .wrap {{ max-width: 720px; margin: 0 auto; padding: 28px 16px 48px; }}
+    header {{ margin-bottom: 20px; }}
+    .brand {{
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--accent);
+      text-decoration: none;
+    }}
+    h1 {{ margin: 8px 0 6px; font-size: 1.55rem; line-height: 1.15; letter-spacing: -0.02em; }}
+    .date {{ white-space: nowrap; }}
+    .lede {{ margin: 0; color: var(--muted); font-size: 0.98rem; }}
+    .list {{
+      list-style: none;
+      margin: 20px 0 0;
+      padding: 0;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+    }}
+    .row {{
+      display: grid;
+      grid-template-columns: 2.4rem minmax(0, 1fr);
+      gap: 10px;
+      align-items: baseline;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+    }}
+    .row:last-child {{ border-bottom: 0; }}
+    .rank {{
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }}
+    .game {{
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 1.02rem;
+      text-decoration: none;
+      overflow-wrap: anywhere;
+    }}
+    .game:hover, .game:focus {{ color: var(--accent); text-decoration: underline; }}
+    .meta {{
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 0.86rem;
+      font-variant-numeric: tabular-nums;
+    }}
+    .avg {{ margin-right: 10px; }}
+    .move {{ font-weight: 600; }}
+    .move.up {{ color: var(--up); }}
+    .move.down {{ color: var(--down); }}
+    .actions {{
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 22px;
+    }}
+    .button {{
+      display: inline-block;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      text-decoration: none;
+      color: #fff;
+      background: var(--accent);
+    }}
+    .button.secondary {{
+      color: var(--ink);
+      background: var(--card);
+      border: 1px solid var(--line);
+    }}
+    .foot {{
+      margin-top: 26px;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }}
+    .foot a {{ color: var(--accent); }}
+    .archive {{ margin-top: 30px; }}
+    .archive h2 {{ margin: 0 0 8px; font-size: 1rem; }}
+    .archive ul {{ margin: 0; padding: 0; list-style: none; }}
+    .archive li {{ margin: 0 0 6px; }}
+    .archive a {{ color: var(--accent); font-weight: 600; text-decoration: none; }}
+    .archive a:hover {{ text-decoration: underline; }}
+    @media (min-width: 640px) {{
+      .wrap {{ padding: 44px 24px 64px; }}
+      h1 {{ font-size: 2.3rem; }}
+      .row {{ grid-template-columns: 3rem minmax(0, 1fr); padding: 14px 18px; }}
+      .game {{ font-size: 1.08rem; }}
+      .meta {{ font-size: 0.9rem; }}
+    }}
   </style>
 </head>
 <body>
-  <h1>BGG Climbers</h1>
-  <p>Week ending {payload["week"]} (geeklist <a href="https://boardgamegeek.com/geeklist/{payload["list_id"]}">{payload["list_id"]}</a>).</p>
-  <p>This page is written by <code>scripts/update.py</code>. The TRMNL plugin reads
-  <a href="data.json">data.json</a> from this site.</p>
-  <table>
-    <thead><tr><th>Rank</th><th>Game</th><th>Avg</th><th>Move</th></tr></thead>
-    <tbody>
-{rows}
-    </tbody>
-  </table>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="/">BGG Climbers</a>
+      <h1>Week ending <span class="date">{week}</span></h1>
+      <p class="lede">{count} {noun} on BoardGameGeek this week, in rank order. Tap a game to open its BoardGameGeek page.</p>
+    </header>
+    <ol class="list">
+{rows_html}
+    </ol>
+    <div class="actions">
+      <a class="button" href="{html.escape(geeklist)}">Open the BGG geeklist</a>
+      <a class="button secondary" href="{json_href}">JSON data</a>
+    </div>
+    <p class="foot">
+      Source: {html.escape(list_name)} on BoardGameGeek.
+      The BGG Climbers TRMNL plugin is on
+      <a href="{REPO_URL}">GitHub</a>.
+    </p>{archive_html}
+  </div>
 </body>
 </html>
 """
-    content = document.encode("utf-8")
-    if path.exists() and path.read_bytes() == content:
-        return
-    write_atomic(path, content)
+
+
+def write_site(out_dir: Path, week: str, list_id: str, list_name: str, games: list[dict]) -> None:
+    """Write the full weekly list JSON and page, and the home page for this week."""
+    full_games = [
+        {
+            "rank": game["rank"],
+            "name": game["full_name"],
+            "avg": game["avg"],
+            "move": game["move"],
+            "bgg_url": game["bgg_url"],
+        }
+        for game in games
+    ]
+    week_dir = out_dir / "w" / week
+    week_dir.mkdir(parents=True, exist_ok=True)
+    week_json = {
+        "week": week,
+        "list_id": list_id,
+        "list_name": list_name,
+        "list_url": GEEKLIST_URL + list_id,
+        "count": len(full_games),
+        "games": full_games,
+    }
+    write_if_changed(week_dir / "data.json", serialize(week_json))
+
+    older = sorted(
+        (
+            path.name
+            for path in (out_dir / "w").iterdir()
+            if path.is_dir() and WEEK_RE.match(path.name) and path.name != week
+            and (path / "index.html").exists()
+        ),
+        reverse=True,
+    )
+    write_if_changed(
+        week_dir / "index.html",
+        render_page(week, list_name, list_id, full_games, older, is_home=False).encode("utf-8"),
+    )
+    write_if_changed(
+        out_dir / "index.html",
+        render_page(week, list_name, list_id, full_games, older, is_home=True).encode("utf-8"),
+    )
 
 
 # --------------------------------------------------------------------------
@@ -562,8 +822,10 @@ def main(argv: list[str] | None = None) -> int:
             print("Tick 'force' in Run workflow, or pass --force, to rebuild this week.")
             return 0
 
-        games = read_top_games(list_id)
-        print(f"List: {name} (geeklist {list_id})")
+        all_games = read_games(list_id)
+        validate_full_list(week, all_games)
+        games = [dict(game) for game in all_games[:TOP_N]]
+        print(f"List: {name} (geeklist {list_id}, {len(all_games)} games)")
         for game in games:
             print(
                 f"  #{game['rank']} {game['name']} | avg {game['avg']} | "
@@ -571,10 +833,9 @@ def main(argv: list[str] | None = None) -> int:
             )
 
         squares = [fetch_cover(game.pop("cover_url")) for game in games]
-        list_url = GEEKLIST_URL + list_id
-        qr_og = encode_qr(list_url, QR_OG_SCALE)
-        qr_x = encode_qr(list_url, QR_X_SCALE)
-        print(f"QR code URL: {list_url} ({len(qr_matrix(list_url))} modules, {QR_OG_SCALE} px and {QR_X_SCALE} px modules)")
+        qr_og = encode_qr(QR_URL, QR_OG_SCALE)
+        qr_x = encode_qr(QR_URL, QR_X_SCALE)
+        print(f"QR code URL: {QR_URL} ({len(qr_matrix(QR_URL))} modules, {QR_OG_SCALE} px and {QR_X_SCALE} px modules)")
 
         payload = None
         data = None
@@ -606,9 +867,12 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         out_path.parent.mkdir(parents=True, exist_ok=True)
+        write_site(out_path.parent, week, list_id, name, all_games)
         write_atomic(out_path, data)
-        write_index(out_path.parent / "index.html", payload)
-        print(f"Wrote {out_path} ({len(data)} bytes) and {out_path.parent / 'index.html'}.")
+        print(
+            f"Wrote {out_path} ({len(data)} bytes), the full list at "
+            f"{out_path.parent / 'w' / week} ({len(all_games)} games), and {out_path.parent / 'index.html'}."
+        )
         return 0
     except UpdateError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
