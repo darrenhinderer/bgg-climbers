@@ -22,7 +22,8 @@
       "weight": 1.38,
       "players_best": "5–6",
       "players_suggested": "3–6",
-      "playing_time": "30 min"
+      "playing_time": "30 min",
+      "description": "Pit even more racers against one another in four races full of magical chaos!"
     },
     {
       "rank": 2,
@@ -41,7 +42,8 @@
       "weight": 1.55,
       "players_best": "2",
       "players_suggested": "1–2",
-      "playing_time": null
+      "playing_time": null,
+      "description": "Embark on an epic journey to discover the magic of Christmas."
     },
     {
       "rank": 3,
@@ -60,7 +62,8 @@
       "weight": 1.83,
       "players_best": "3",
       "players_suggested": "2–3",
-      "playing_time": "30–40 min"
+      "playing_time": "30–40 min",
+      "description": "A standalone spinoff of Coffee Rush that brews a cozy winter atmosphere."
     },
     {
       "rank": 4,
@@ -79,7 +82,8 @@
       "weight": 3.22,
       "players_best": "1",
       "players_suggested": "1–2",
-      "playing_time": null
+      "playing_time": null,
+      "description": "Fight your way through mobs and bosses as Carl or Princess Donut!"
     },
     {
       "rank": 5,
@@ -98,7 +102,8 @@
       "weight": 1.99,
       "players_best": "3",
       "players_suggested": "1–4",
-      "playing_time": "25–35 min"
+      "playing_time": "25–35 min",
+      "description": "Swiftly build and activate a row of colorful birds."
     },
     {
       "rank": 6,
@@ -117,7 +122,8 @@
       "weight": 2.33,
       "players_best": "2–3",
       "players_suggested": "2–4",
-      "playing_time": "60 min"
+      "playing_time": "60 min",
+      "description": "Attract wildlife to your very own version of America's most popular national park."
     },
     {
       "rank": 7,
@@ -136,7 +142,8 @@
       "weight": 2.22,
       "players_best": "2",
       "players_suggested": "2",
-      "playing_time": "30–60 min"
+      "playing_time": "30–60 min",
+      "description": "Build a devious dungeon and explore your rival's creation."
     },
     {
       "rank": 8,
@@ -155,7 +162,8 @@
       "weight": 3.32,
       "players_best": "3",
       "players_suggested": "1–4",
-      "playing_time": "40–160 min"
+      "playing_time": "40–160 min",
+      "description": "Gather companions from different clans to free the mystical creatures of Greenwood."
     },
     {
       "rank": 9,
@@ -174,7 +182,8 @@
       "weight": 2.14,
       "players_best": "4",
       "players_suggested": "2–4",
-      "playing_time": "30–60 min"
+      "playing_time": "30–60 min",
+      "description": "Conquer the Greek islands by building towering monuments to the Gods."
     },
     {
       "rank": 10,
@@ -193,7 +202,8 @@
       "weight": 1.83,
       "players_best": "4",
       "players_suggested": "3–6",
-      "playing_time": "30 min"
+      "playing_time": "30 min",
+      "description": "Summon the Horsemen, but avoid the apocalypse."
     },
     {
       "rank": 11,
@@ -212,7 +222,8 @@
       "weight": 3.99,
       "players_best": "1–2",
       "players_suggested": "1–3",
-      "playing_time": "120–320 min"
+      "playing_time": "120–320 min",
+      "description": "Develop your character, fulfill quests, and shape history in 15th-century Bohemia."
     },
     {
       "rank": 12,
@@ -231,7 +242,8 @@
       "weight": 1.8,
       "players_best": "4–5",
       "players_suggested": "4–6",
-      "playing_time": "30 min"
+      "playing_time": "30 min",
+      "description": "Win battles and claim chips, but every card you spend is gone for the next fight."
     },
     {
       "rank": 13,
@@ -250,7 +262,8 @@
       "weight": 1.81,
       "players_best": "4",
       "players_suggested": "2–5",
-      "playing_time": "30–45 min"
+      "playing_time": "30–45 min",
+      "description": "Will you stand victorious as the last hero in the arena and become the Final Titan?"
     },
     {
       "rank": 14,
@@ -269,7 +282,8 @@
       "weight": 1.78,
       "players_best": "4",
       "players_suggested": "3–5",
-      "playing_time": "15–20 min"
+      "playing_time": "15–20 min",
+      "description": "Trying your hardest to win might be your biggest mistake!"
     },
     {
       "rank": 15,
@@ -288,7 +302,8 @@
       "weight": 3.84,
       "players_best": "2",
       "players_suggested": "1–3",
-      "playing_time": "120–180 min"
+      "playing_time": "120–180 min",
+      "description": "Lead an expedition to the meteorite impact site."
     },
     {
       "rank": 16,
@@ -307,7 +322,8 @@
       "weight": 2.81,
       "players_best": "2–3",
       "players_suggested": "1–4",
-      "playing_time": "60–90 min"
+      "playing_time": "60–90 min",
+      "description": "Assemble a radical high school yearbook spread, set in the late 80's."
     },
     {
       "rank": 17,
@@ -326,7 +342,8 @@
       "weight": 2.4,
       "players_best": "2",
       "players_suggested": "2",
-      "playing_time": "15–20 min"
+      "playing_time": "15–20 min",
+      "description": "Arthurian Legends have entered the deckbuilding, auto-battling arena!"
     },
     {
       "rank": 18,
@@ -345,7 +362,8 @@
       "weight": 1.03,
       "players_best": "5–6",
       "players_suggested": "4–7",
-      "playing_time": "30–45 min"
+      "playing_time": "30–45 min",
+      "description": "Jinx your friend to become victorious."
     },
     {
       "rank": 19,
@@ -364,7 +382,8 @@
       "weight": 2.0,
       "players_best": "2–3",
       "players_suggested": "2–4",
-      "playing_time": "30 min"
+      "playing_time": "30 min",
+      "description": "Build the best apartment for your cat by purchasing the best attractions and letting."
     },
     {
       "rank": 20,
@@ -383,7 +402,8 @@
       "weight": 2.54,
       "players_best": "3",
       "players_suggested": "2–4",
-      "playing_time": "60–90 min"
+      "playing_time": "60–90 min",
+      "description": "Command the characters of both The Shadow and The Free Peoples against other players."
     },
     {
       "rank": 21,
@@ -402,7 +422,8 @@
       "weight": 2.97,
       "players_best": "2",
       "players_suggested": "2–4",
-      "playing_time": "30–90 min"
+      "playing_time": "30–90 min",
+      "description": "15th century Burgundian princes build and trade to lead their estates to prominence."
     },
     {
       "rank": 22,
@@ -421,7 +442,8 @@
       "weight": 3.0,
       "players_best": "3",
       "players_suggested": "1–3",
-      "playing_time": "60–100 min"
+      "playing_time": "60–100 min",
+      "description": "Discover the life and mind of the genius behind the modernist revolution."
     },
     {
       "rank": 23,
@@ -440,7 +462,8 @@
       "weight": 2.39,
       "players_best": "3",
       "players_suggested": "1–4",
-      "playing_time": "45–60 min"
+      "playing_time": "45–60 min",
+      "description": "Salvage debris to build a floating settlement in a world swallowed by the sea."
     },
     {
       "rank": 24,
@@ -459,7 +482,8 @@
       "weight": 2.2,
       "players_best": "3–4",
       "players_suggested": "3–5",
-      "playing_time": "20 min"
+      "playing_time": "20 min",
+      "description": "Cooperate with your fellow explorers as you travel the world."
     },
     {
       "rank": 25,
@@ -478,7 +502,8 @@
       "weight": 1.79,
       "players_best": "3",
       "players_suggested": "1–4",
-      "playing_time": "30 min"
+      "playing_time": "30 min",
+      "description": "Push, run, and build your way to victory!"
     },
     {
       "rank": 26,
@@ -497,7 +522,8 @@
       "weight": 2.48,
       "players_best": "4",
       "players_suggested": "1–4",
-      "playing_time": "60–90 min"
+      "playing_time": "60–90 min",
+      "description": "Perform mighty acts upon hapless mortals to earn belief and glory."
     },
     {
       "rank": 27,
@@ -516,7 +542,8 @@
       "weight": 1.28,
       "players_best": "2–3",
       "players_suggested": "2–4",
-      "playing_time": "15 min"
+      "playing_time": "15 min",
+      "description": "Be the first player to guess the numbers on your 5 tiles."
     },
     {
       "rank": 28,
@@ -535,7 +562,8 @@
       "weight": 2.2,
       "players_best": "2",
       "players_suggested": "2",
-      "playing_time": "30 min"
+      "playing_time": "30 min",
+      "description": "The two-player version of the award winning game of intrigue and deduction, Citadels."
     },
     {
       "rank": 29,
@@ -554,7 +582,8 @@
       "weight": 2.9,
       "players_best": "2–3",
       "players_suggested": "1–5",
-      "playing_time": "60–90 min"
+      "playing_time": "60–90 min",
+      "description": "Soar across a topographical map in airships to share wonders with tourists."
     },
     {
       "rank": 30,
@@ -573,7 +602,8 @@
       "weight": 1.67,
       "players_best": "4",
       "players_suggested": "3–5",
-      "playing_time": "20–30 min"
+      "playing_time": "20–30 min",
+      "description": "A casual day on the pond. Catch some nice fish and help your buddy catch some too."
     },
     {
       "rank": 31,
@@ -592,7 +622,8 @@
       "weight": 1.29,
       "players_best": "2",
       "players_suggested": "1–2",
-      "playing_time": "90–120 min"
+      "playing_time": "90–120 min",
+      "description": "While looking for your missing companion, unveil secrets you could never imagine."
     },
     {
       "rank": 32,
@@ -611,7 +642,8 @@
       "weight": 2.69,
       "players_best": "2",
       "players_suggested": "1–3",
-      "playing_time": "30–120 min"
+      "playing_time": "30–120 min",
+      "description": "Mine for minerals, upgrade your deck and manage your resources carefully."
     },
     {
       "rank": 33,
@@ -630,7 +662,8 @@
       "weight": 2.7,
       "players_best": "3–4",
       "players_suggested": "2–4",
-      "playing_time": "25 min"
+      "playing_time": "25 min",
+      "description": "Experience the Critical Role adventures through Codenames."
     },
     {
       "rank": 34,
@@ -649,7 +682,8 @@
       "weight": 3.14,
       "players_best": "3",
       "players_suggested": "2–4",
-      "playing_time": "90 min"
+      "playing_time": "90 min",
+      "description": "Build an oil empire through strategic positioning and smart investments."
     },
     {
       "rank": 35,
@@ -668,7 +702,8 @@
       "weight": 1.21,
       "players_best": "2",
       "players_suggested": "1–3",
-      "playing_time": "30 min"
+      "playing_time": "30 min",
+      "description": "Build your village with over 800 stickers!"
     },
     {
       "rank": 36,
@@ -687,7 +722,8 @@
       "weight": 1.53,
       "players_best": "4",
       "players_suggested": "3–4",
-      "playing_time": "15–30 min"
+      "playing_time": "15–30 min",
+      "description": "Enjoy a complete game of CATAN in as little as 15 minutes!"
     },
     {
       "rank": 37,
@@ -706,7 +742,8 @@
       "weight": 2.5,
       "players_best": "3",
       "players_suggested": "2–4",
-      "playing_time": "60 min"
+      "playing_time": "60 min",
+      "description": "Witches trying to make the worst poison ever."
     },
     {
       "rank": 38,
@@ -725,7 +762,8 @@
       "weight": 3.82,
       "players_best": "2–3",
       "players_suggested": "1–4",
-      "playing_time": "60–120 min"
+      "playing_time": "60–120 min",
+      "description": "Shape the order of the natural world alongside early natural scientists!"
     },
     {
       "rank": 39,
@@ -744,7 +782,8 @@
       "weight": 1.83,
       "players_best": "2",
       "players_suggested": "1–3",
-      "playing_time": "20–240 min"
+      "playing_time": "20–240 min",
+      "description": "Solve the puzzle secrets of the Spoon River Cemetery, as Warden Keene did before you!"
     },
     {
       "rank": 40,
@@ -763,7 +802,8 @@
       "weight": 1.64,
       "players_best": "4",
       "players_suggested": "2–5",
-      "playing_time": "20–45 min"
+      "playing_time": "20–45 min",
+      "description": "Navigate the ever-changing mountain, but don't get knocked off!"
     },
     {
       "rank": 41,
@@ -782,7 +822,8 @@
       "weight": 3.26,
       "players_best": "3",
       "players_suggested": "1–4",
-      "playing_time": "60–120 min"
+      "playing_time": "60–120 min",
+      "description": "Transform clay into art and your workshop into the soul of Níjar."
     },
     {
       "rank": 42,
@@ -801,7 +842,8 @@
       "weight": 2.0,
       "players_best": "2",
       "players_suggested": "2",
-      "playing_time": "15–20 min"
+      "playing_time": "15–20 min",
+      "description": "Sink rivals or plunder your way to glory, but don’t let greed send you overboard."
     },
     {
       "rank": 43,
@@ -820,7 +862,8 @@
       "weight": 1.0,
       "players_best": "5",
       "players_suggested": "3–6",
-      "playing_time": "20 min"
+      "playing_time": "20 min",
+      "description": "To the moon! Find out who has paper hands and who has diamond hands."
     },
     {
       "rank": 44,
@@ -839,7 +882,8 @@
       "weight": 2.86,
       "players_best": "1",
       "players_suggested": "1–4",
-      "playing_time": "90 min"
+      "playing_time": "90 min",
+      "description": "Lead your civilization from the stone age to the space age in 90 minutes."
     },
     {
       "rank": 45,
@@ -858,7 +902,8 @@
       "weight": 2.42,
       "players_best": "4",
       "players_suggested": "2–4",
-      "playing_time": "45 min"
+      "playing_time": "45 min",
+      "description": "Celebrate springtime in Japan with a picnic under the sakura blossoms."
     },
     {
       "rank": 46,
@@ -877,7 +922,8 @@
       "weight": 2.01,
       "players_best": "2–3",
       "players_suggested": "1–4",
-      "playing_time": "30–45 min"
+      "playing_time": "30–45 min",
+      "description": "Create your own landscape and habitats to welcome animals."
     },
     {
       "rank": 47,
@@ -896,7 +942,8 @@
       "weight": 2.09,
       "players_best": "2",
       "players_suggested": "2–3",
-      "playing_time": "30 min"
+      "playing_time": "30 min",
+      "description": "Complete trials, arrange skill cards and outscore your opponents."
     },
     {
       "rank": 48,
@@ -915,7 +962,8 @@
       "weight": 1.33,
       "players_best": "2",
       "players_suggested": "2",
-      "playing_time": "15 min"
+      "playing_time": "15 min",
+      "description": "Deploy your dragons for majority—but keep your most powerful beasts in check."
     },
     {
       "rank": 49,
@@ -934,7 +982,8 @@
       "weight": 1.71,
       "players_best": "4",
       "players_suggested": "2–6",
-      "playing_time": "30 min"
+      "playing_time": "30 min",
+      "description": "The True King of Monsters finally joins King of Tokyo!"
     },
     {
       "rank": 50,
@@ -953,7 +1002,8 @@
       "weight": 1.11,
       "players_best": "2",
       "players_suggested": "1–4",
-      "playing_time": "15–20 min"
+      "playing_time": "15–20 min",
+      "description": "Stack the tower of cards using books cooperatively!"
     },
     {
       "rank": 51,
@@ -972,7 +1022,8 @@
       "weight": 3.85,
       "players_best": "2",
       "players_suggested": "1–3",
-      "playing_time": "30–120 min"
+      "playing_time": "30–120 min",
+      "description": "Rivals in the court strive to crown Alice as the White or the Red Queen."
     },
     {
       "rank": 52,
@@ -991,7 +1042,8 @@
       "weight": 3.25,
       "players_best": "2",
       "players_suggested": "1–3",
-      "playing_time": "30–120 min"
+      "playing_time": "30–120 min",
+      "description": "Restore natural habitats and compete for the most thriving animal ecosystem."
     },
     {
       "rank": 53,
@@ -1010,7 +1062,8 @@
       "weight": 2.3,
       "players_best": "2",
       "players_suggested": "1–3",
-      "playing_time": "60 min"
+      "playing_time": "60 min",
+      "description": "Get ready for an epic battle as daring investigators facing the looming threat."
     },
     {
       "rank": 54,
@@ -1029,7 +1082,8 @@
       "weight": 2.67,
       "players_best": "3",
       "players_suggested": "2–4",
-      "playing_time": "60–120 min"
+      "playing_time": "60–120 min",
+      "description": "Choose your path through the forest and shape your story, deed by deed."
     },
     {
       "rank": 55,
@@ -1048,7 +1102,8 @@
       "weight": 1.17,
       "players_best": "4–6",
       "players_suggested": "3–8",
-      "playing_time": "15 min"
+      "playing_time": "15 min",
+      "description": "Attempt to telepathically give clues to a hidden word!"
     },
     {
       "rank": 56,
@@ -1067,7 +1122,8 @@
       "weight": 1.0,
       "players_best": "4, 6, 8–9",
       "players_suggested": "3–16",
-      "playing_time": "10–20 min"
+      "playing_time": "10–20 min",
+      "description": "A unique thematic music quizz, where you don't need to know the artist or the song."
     },
     {
       "rank": 57,
@@ -1086,7 +1142,8 @@
       "weight": 1.17,
       "players_best": "8",
       "players_suggested": "4–8",
-      "playing_time": "15–25 min"
+      "playing_time": "15–25 min",
+      "description": "The right size is what everyone thinks it is. Are you size wise?"
     },
     {
       "rank": 58,
@@ -1105,7 +1162,8 @@
       "weight": 2.14,
       "players_best": "2–3",
       "players_suggested": "1–4",
-      "playing_time": "30 min"
+      "playing_time": "30 min",
+      "description": "Needle and thread help you to create beautiful timeless embroidery."
     },
     {
       "rank": 59,
@@ -1124,7 +1182,8 @@
       "weight": 2.0,
       "players_best": "1",
       "players_suggested": "1",
-      "playing_time": "10–20 min"
+      "playing_time": "10–20 min",
+      "description": "Handle eccentric guests while cultivating the magical ivy covering your walls."
     },
     {
       "rank": 60,
@@ -1143,7 +1202,8 @@
       "weight": 4.22,
       "players_best": "2",
       "players_suggested": "1–4",
-      "playing_time": "80–150 min"
+      "playing_time": "80–150 min",
+      "description": "Send your team mates on the time travel journey!"
     },
     {
       "rank": 61,
@@ -1162,7 +1222,8 @@
       "weight": 1.03,
       "players_best": "4–6",
       "players_suggested": "3–8",
-      "playing_time": "20 min"
+      "playing_time": "20 min",
+      "description": "Flip 7 just got meaner! Lose and steal points with new cards."
     },
     {
       "rank": 62,
@@ -1181,7 +1242,8 @@
       "weight": 2.07,
       "players_best": "2",
       "players_suggested": "1–2",
-      "playing_time": "20–45 min"
+      "playing_time": "20–45 min",
+      "description": "Solve puzzles to win an intergalactic race for the right to host Christmas for life!"
     },
     {
       "rank": 63,
@@ -1200,7 +1262,8 @@
       "weight": 1.57,
       "players_best": "4",
       "players_suggested": "3–6",
-      "playing_time": "15–30 min"
+      "playing_time": "15–30 min",
+      "description": "Create sets of four or more to get rid of your cards."
     },
     {
       "rank": 64,
@@ -1219,7 +1282,8 @@
       "weight": 1.0,
       "players_best": "2",
       "players_suggested": "1–4",
-      "playing_time": "15–45 min"
+      "playing_time": "15–45 min",
+      "description": "Search through the city park to discover answers to multiple mysteries."
     },
     {
       "rank": 65,
@@ -1238,7 +1302,8 @@
       "weight": 1.0,
       "players_best": "6–7",
       "players_suggested": "4–8",
-      "playing_time": "15 min"
+      "playing_time": "15 min",
+      "description": "Answer questions like a human would to weed out the aliens in disguise!"
     },
     {
       "rank": 66,
@@ -1257,7 +1322,8 @@
       "weight": 1.73,
       "players_best": "3",
       "players_suggested": "1–4",
-      "playing_time": "30–60 min"
+      "playing_time": "30–60 min",
+      "description": "Draft rooms and attract guests to your ski lodge in the Alps."
     },
     {
       "rank": 67,
@@ -1276,7 +1342,8 @@
       "weight": 1.18,
       "players_best": "5–6",
       "players_suggested": "3–6",
-      "playing_time": "30 min"
+      "playing_time": "30 min",
+      "description": "Pit a cast of crazy characters against each other in a madcap race to the finish."
     },
     {
       "rank": 68,
@@ -1295,7 +1362,8 @@
       "weight": 2.94,
       "players_best": "3–4",
       "players_suggested": "2–4",
-      "playing_time": "45–90 min"
+      "playing_time": "45–90 min",
+      "description": "Gather your companions, go on quests and shape your story in Greylune."
     },
     {
       "rank": 69,
@@ -1314,7 +1382,8 @@
       "weight": 2.0,
       "players_best": "2",
       "players_suggested": "1–3",
-      "playing_time": "60 min"
+      "playing_time": "60 min",
+      "description": "Disassemble Carrionette, fell Gulthias Tree, bring down Baba Lysaga, take on Strahd."
     },
     {
       "rank": 70,
@@ -1333,7 +1402,8 @@
       "weight": 1.9,
       "players_best": "3",
       "players_suggested": "2–4",
-      "playing_time": "30–45 min"
+      "playing_time": "30–45 min",
+      "description": "Build a bustling bear village through clever card drafting and placement!"
     },
     {
       "rank": 71,
@@ -1352,7 +1422,8 @@
       "weight": 1.0,
       "players_best": "5–6",
       "players_suggested": "3–8",
-      "playing_time": "10–25 min"
+      "playing_time": "10–25 min",
+      "description": "If it's a 7 or a double, you'd better be quick or get caught under the cup!"
     },
     {
       "rank": 72,
@@ -1371,7 +1442,8 @@
       "weight": 2.33,
       "players_best": "2",
       "players_suggested": "1–5",
-      "playing_time": "45–75 min"
+      "playing_time": "45–75 min",
+      "description": "Heroes explore elemental dungeons and fight bosses to stop a world-ending vortex."
     },
     {
       "rank": 73,
@@ -1390,7 +1462,8 @@
       "weight": 4.09,
       "players_best": "1, 3",
       "players_suggested": "1–3",
-      "playing_time": "45–120 min"
+      "playing_time": "45–120 min",
+      "description": "Can your street performers win the Ball de Diables?"
     },
     {
       "rank": 74,
@@ -1409,7 +1482,8 @@
       "weight": 2.0,
       "players_best": "3–4",
       "players_suggested": "2–5",
-      "playing_time": "30 min"
+      "playing_time": "30 min",
+      "description": "Form a band and rise through the city, from underground gigs to the biggest stages."
     },
     {
       "rank": 75,
@@ -1428,7 +1502,8 @@
       "weight": 2.0,
       "players_best": "2–4",
       "players_suggested": "2–4",
-      "playing_time": "30–60 min"
+      "playing_time": "30–60 min",
+      "description": "A Machi building game of forest, mountains, and potatoes."
     }
   ]
 }
