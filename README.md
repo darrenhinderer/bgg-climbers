@@ -60,8 +60,9 @@ Each game row has `name`, `full_name`, `description` and `cover`. The plugin
 screen shows `full_name` in every title, and uses `name` only when `full_name`
 is empty. `description` is the BGG short description with whitespace
 normalized, up to 300 characters, or `null` when BGG has none. The plugin
-screen shows no rank, rating or move numbers, so `docs/data.json` does not
-carry `rank`, `avg`, `move` or `bgg_url`.
+screen shows no rating or move numbers. The rank numbers 5 to 10 in the Full
+strip come from the list order, so `docs/data.json` does not carry `rank`,
+`avg`, `move` or `bgg_url`.
 The full weekly JSON keeps those fields. Both QR codes point to
 `https://darrenhinderer.github.io/trending-board-games/`;
 they come from the pure-Python `segno` package as 1-bit PNGs with whole-pixel
@@ -79,16 +80,18 @@ about 79 KB with 10 covers at quality 75.
 
 | View | What it shows |
 | --- | --- |
-| Full | Four featured games across the top with larger covers, title and short description. A compact strip below shows games 5 to 9 with cover and title only, plus the QR code as the sixth slot. On the portrait view the strip wraps to three columns. |
+| Full | Four featured games across the top with larger covers, title and short description. A compact strip below has three columns: games 5 to 7 and games 8 to 10 as title-only lists with the rank before each title, plus the QR code in the third column. |
 | Half H | Games 1 to 5 in one row with cover and title. |
 | Half V | Games 1 to 5 in rows with cover, title and short description. |
 | Quadrant | Games 1 to 5 in rows with small cover and title. |
 
-There are no rank numbers, averages or moves on the screen: the list order
-reads left to right on Full and Half H, and top to bottom on Half V and
-Quadrant. The title bar says **Trending Board Games**, and there are no rank,
-rating or movement numbers. The Full view keeps the 4-column Trending TV
-rhythm on top and adds the compact strip to show more games. Titles use the
+There are no averages or moves on the screen: the list order reads left to
+right on the Full top row and Half H, and top to bottom on Half V and
+Quadrant. On the Full view the compact strip prints ranks 5 to 10 before the
+titles; those numbers come from the list order, not from a `rank` field in
+`docs/data.json`. The title bar says **Trending Board Games**. The Full view
+keeps the 4-column Trending TV rhythm on top and adds the compact strip to
+show more games. Titles use the
 regular weight title style (`title text--base text--regular`): 16 px on
 TRMNL OG and TRMNL X. Descriptions use
 `description text--small text--regular`, also regular weight (font weight 400):
@@ -106,8 +109,8 @@ are the only inline CSS. Descriptions are cut at word boundaries
 with a real ellipsis character (`…`): Full descriptions use up to 12 words on
 TRMNL OG and 20 words on TRMNL X, and Half V descriptions use up to 11 words.
 The markup uses no `data-clamp` and no bold class. The QR code shows in the
-Full view only: 96 px on TRMNL OG and 230 px on TRMNL X, as the sixth slot of
-the compact strip. Each rendered view has one `layout` and one `title_bar`
+Full view only: 96 px on TRMNL OG and 230 px on TRMNL X, in the third column
+of the compact strip. Each rendered view has one `layout` and one `title_bar`
 that follows it. On Half V and Quadrant the title bar shows the brand and the
 week date only, so both fit in the narrow view.
 
@@ -179,7 +182,7 @@ field is no longer used; remove it if it is still in the plugin settings.
   name: About This Plugin
   category: games
   field_type: author_bio
-  description: "Top 10 trending board games on BoardGameGeek each week, taken from the weekly BGG Climbers by Rank geeklist. Each game shows its cover, title and short description, with no rank numbers or averages. The Full view shows four featured games and a compact strip of five more games, with a QR code that opens the full weekly list on the weekly list site. Data updates every week by itself; no API key is needed."
+  description: "Top 10 trending board games on BoardGameGeek each week, taken from the weekly BGG Climbers by Rank geeklist. Each game shows its cover, title and short description, with no averages. The Full view shows four featured games and a three-column strip: six more titles with their ranks and a QR code that opens the full weekly list on the weekly list site. Data updates every week by itself; no API key is needed."
   github_url: https://github.com/darrenhinderer/trending-board-games
   email_address: darren.hinderer@gmail.com
 ```

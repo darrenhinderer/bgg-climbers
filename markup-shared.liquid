@@ -27,10 +27,11 @@
   that point to the Trending Board Games site.
 
   Full view: four featured games on top, each with a larger cover, regular
-  weight title and short description. A compact strip below shows games 5 to
-  9 with cover and title only, plus the QR code as the sixth slot. On the
-  portrait view the strip wraps to three columns. There are no rank numbers,
-  averages or moves: the order reads left to right, then top to bottom.
+  weight title and short description. A compact strip below has three
+  columns: games 5 to 7 in the first column and games 8 to 10 in the second,
+  as title-only lists with the rank before each title, plus the QR code in the
+  third column. There are no averages or moves on the screen. The top row
+  reads left to right; the strip reads down each column, ranks 5 to 10.
   The framework expects one title_bar, as a sibling after the layout.
 
   Text: titles use text--base (16 px) at regular weight, one step larger than
@@ -64,14 +65,21 @@
     </div>
     {%- endfor %}
   </div>
-  <div class="grid grid--cols-6 lg:portrait:grid--cols-3 gap--small">
-    {%- for g in games_list limit: 5 offset: 4 %}
-    {%- assign game_title = g.full_name | default: g.name -%}
-    <div class="flex flex--col flex--center-x flex--top gap--xsmall w--full h--full w--min-0">
-      <img class="image image-dither rounded w--20 h--20 lg:w--36 lg:h--36 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
-      <span class="title text--base text--regular w--full w--min-0" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis;">{{ game_title | escape }}</span>
+  <div class="grid grid--cols-3 gap--small">
+    <div class="flex flex--col flex--left flex--top gap--xsmall w--full h--full w--min-0">
+      {%- for g in games_list limit: 3 offset: 4 %}
+      {%- assign game_title = g.full_name | default: g.name -%}
+      {%- assign rank_number = forloop.index | plus: 4 -%}
+      <span class="title text--base text--regular w--full w--min-0" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis;">{{ rank_number }}. {{ game_title | escape }}</span>
+      {%- endfor %}
     </div>
-    {%- endfor %}
+    <div class="flex flex--col flex--left flex--top gap--xsmall w--full h--full w--min-0">
+      {%- for g in games_list limit: 3 offset: 7 %}
+      {%- assign game_title = g.full_name | default: g.name -%}
+      {%- assign rank_number = forloop.index | plus: 7 -%}
+      <span class="title text--base text--regular w--full w--min-0" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis;">{{ rank_number }}. {{ game_title | escape }}</span>
+      {%- endfor %}
+    </div>
     <div class="flex flex--col flex--center-x flex--top gap--xsmall w--full h--full w--min-0">
       {%- if qr_img %}
       <img class="image w--24 h--24 lg:hidden" src="{{ qr_img }}" alt="QR code: full weekly list on Trending Board Games">
