@@ -6,13 +6,14 @@ What it does:
      and picks the newest "BGG Climbers by Rank - Week ending YYYY-MM-DD" list.
   2. Reads every game of that list. Ranking details come from the daily CSV
      files in github.com/beefsack/bgg-ranking-historicals, with the geeklist
-     items as a fallback. The top 10 go to the screen.
-  3. Turns the 10 covers into 144 x 144 grayscale JPEG data URIs, so TRMNL
-     never fetches an image from BGG.
+     items as a fallback. The top 16 go to the screen.
+  3. Turns the 5 covers for the games shown with art into 144 x 144 grayscale
+     JPEG data URIs, so TRMNL never fetches an image from BGG. The games that
+     show as titles only (ranks 6 to 16) carry no cover data.
   4. Makes pure black and white QR codes (99 px for TRMNL OG, 231 px for
      TRMNL X) that point to the Trending board games site, as PNG data URIs.
   5. Checks every value, then writes:
-       docs/data.json                         the top 10, read by TRMNL
+       docs/data.json                         the top 16, read by TRMNL
        docs/w/<week>/data.json                the full weekly list as JSON (with cover links)
        docs/w/<week>/index.html               the full weekly list page, with cover art
        docs/index.html                        this week's page, with links to older weeks
@@ -77,8 +78,8 @@ USER_AGENT = (
 )
 
 # Screen rules.
-TOP_N = 10                        # the data holds the top 10 trending board games (5 for the
-                                  # default layout, 10 for the dense layouts)
+TOP_N = 16                        # the data holds the top 16 trending board games
+COVER_N = 5                       # only the games shown with art (ranks 1 to 5) need a cover
 NAME_CHARS_FOR_TWO_LINES = 24     # longer names are shortened to fit the screen
 IMAGE_SIZE = 144                  # px; matches w--36 h--36 in the markup
 
@@ -575,6 +576,11 @@ def validate(payload: dict) -> None:
             raise UpdateError(f"game {index}: duplicate game {name!r}")
         seen.add(name)
 
+        if index > COVER_N:
+            if "cover" in game:
+                raise UpdateError(f"game {index}: cover is only for the top {COVER_N} games")
+            continue
+
         cover = game.get("cover", "")
         if not isinstance(cover, str) or not cover.startswith("data:image/jpeg;base64,"):
             raise UpdateError(f"game {index}: cover is not a JPEG data URI")
@@ -702,7 +708,7 @@ def main(argv: list[str] | None = None) -> int:
         for game in games:
             print(f"  {game['name']} | full name: {game['full_name']}")
 
-        squares = [fetch_cover(game["cover_url"]) for game in top_games]
+        squares = [fetch_cover(game["cover_url"]) for game in top_games[:COVER_N]]
         qr_og = encode_qr(QR_URL, QR_OG_SCALE)
         qr_x = encode_qr(QR_URL, QR_X_SCALE)
         print(f"QR code URL: {QR_URL} ({len(qr_matrix(QR_URL))} modules, {QR_OG_SCALE} px and {QR_X_SCALE} px modules)")
@@ -717,8 +723,8 @@ def main(argv: list[str] | None = None) -> int:
                 "qr": qr_og,
                 "qr_lg": qr_x,
                 "games": [
-                    dict(game, cover=encode_cover(square, quality))
-                    for game, square in zip(games, squares)
+                    dict(game, cover=encode_cover(squares[index], quality)) if index < COVER_N else dict(game)
+                    for index, game in enumerate(games)
                 ],
             }
             validate(candidate)
