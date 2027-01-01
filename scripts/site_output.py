@@ -310,6 +310,7 @@ def render_page(week: str, list_name: str, list_id: str, games: list[dict], arch
       text-decoration: none;
     }}
     h1 {{ margin: 8px 0 6px; font-size: 1.55rem; line-height: 1.15; letter-spacing: -0.02em; }}
+    .week {{ margin: 0 0 4px; font-size: 1rem; font-weight: 600; }}
     .date {{ white-space: nowrap; }}
     .lede {{ margin: 0; color: var(--muted); font-size: 0.98rem; }}
     .list {{
@@ -425,6 +426,7 @@ def render_page(week: str, list_name: str, list_id: str, games: list[dict], arch
     @media (min-width: 640px) {{
       .wrap {{ padding: 44px 24px 64px; }}
       h1 {{ font-size: 2.3rem; }}
+      .week {{ font-size: 1.1rem; }}
       .row {{ grid-template-columns: 2rem minmax(0, 1fr); gap: 10px; padding: 14px 18px; }}
       .cover {{ width: 9rem; }}
       .title {{ font-size: 1.08rem; }}
@@ -437,8 +439,8 @@ def render_page(week: str, list_name: str, list_id: str, games: list[dict], arch
 <body>
   <div class="wrap">
     <header>
-      <a class="brand" href="/">Trending Board Games</a>
-      <h1>Week ending <span class="date">{week}</span></h1>
+      <h1>Trending Board Games</h1>
+      <p class="week">Week ending <span class="date">{week}</span></p>
       <p class="lede">{count} trending board games on BoardGameGeek this week, in rank order. Tap a game or its cover to open its BoardGameGeek page.</p>
     </header>
     <ol class="list">
