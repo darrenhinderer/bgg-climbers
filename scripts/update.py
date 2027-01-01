@@ -14,8 +14,8 @@ What it does:
      data URIs.
   5. Checks every value, then writes:
        docs/data.json                         the top 10, read by TRMNL
-       docs/w/<week>/data.json                the full weekly list as JSON
-       docs/w/<week>/index.html               the full weekly list page
+       docs/w/<week>/data.json                the full weekly list as JSON (with cover links)
+       docs/w/<week>/index.html               the full weekly list page, with cover art
        docs/index.html                        this week's page, with links to older weeks
 
 The move text is an arrow and a number: "\u2191 825" when a game climbed that
@@ -507,6 +507,9 @@ def validate_full_list(week: str, games: list[dict]) -> None:
         url = game.get("bgg_url", "")
         if not isinstance(url, str) or not url.startswith(GAME_URL) or not url[len(GAME_URL):].isdigit():
             raise UpdateError(f"full list game {index}: bad BGG link {url!r}")
+        cover = game.get("cover_url", "")
+        if not isinstance(cover, str) or not cover.startswith(ALLOWED_IMAGE_HOST):
+            raise UpdateError(f"full list game {index}: bad cover URL {cover!r}")
 
 
 def serialize(payload: dict) -> bytes:
@@ -551,6 +554,7 @@ def render_page(week: str, list_name: str, list_id: str, games: list[dict], arch
         rows.append(
             "      <li class=\"row\">"
             f"<span class=\"rank\" aria-hidden=\"true\">{game['rank']}</span>"
+            f"<img class=\"cover\" src=\"{html.escape(game['cover_url'])}\" alt=\"\" width=\"56\" height=\"56\" loading=\"lazy\" decoding=\"async\">"
             "<div class=\"body\">"
             f"<a class=\"game\" href=\"{html.escape(game['bgg_url'])}\">{html.escape(game['name'])}</a>"
             "<div class=\"meta\">"
@@ -633,9 +637,9 @@ def render_page(week: str, list_name: str, list_id: str, games: list[dict], arch
     }}
     .row {{
       display: grid;
-      grid-template-columns: 2.4rem minmax(0, 1fr);
+      grid-template-columns: 1.6rem 3.5rem minmax(0, 1fr);
       gap: 10px;
-      align-items: baseline;
+      align-items: center;
       padding: 12px 14px;
       border-bottom: 1px solid var(--line);
     }}
@@ -645,6 +649,15 @@ def render_page(week: str, list_name: str, list_id: str, games: list[dict], arch
       font-size: 0.85rem;
       font-variant-numeric: tabular-nums;
       text-align: right;
+    }}
+    .cover {{
+      display: block;
+      width: 3.5rem;
+      height: 3.5rem;
+      object-fit: cover;
+      border-radius: 8px;
+      background: var(--line);
+      border: 1px solid var(--line);
     }}
     .game {{
       color: var(--ink);
@@ -700,7 +713,8 @@ def render_page(week: str, list_name: str, list_id: str, games: list[dict], arch
     @media (min-width: 640px) {{
       .wrap {{ padding: 44px 24px 64px; }}
       h1 {{ font-size: 2.3rem; }}
-      .row {{ grid-template-columns: 3rem minmax(0, 1fr); padding: 14px 18px; }}
+      .row {{ grid-template-columns: 2rem 4rem minmax(0, 1fr); gap: 12px; padding: 14px 18px; }}
+      .cover {{ width: 4rem; height: 4rem; }}
       .game {{ font-size: 1.08rem; }}
       .meta {{ font-size: 0.9rem; }}
     }}
@@ -740,6 +754,7 @@ def write_site(out_dir: Path, week: str, list_id: str, list_name: str, games: li
             "avg": game["avg"],
             "move": game["move"],
             "bgg_url": game["bgg_url"],
+            "cover_url": game["cover_url"],
         }
         for game in games
     ]
