@@ -34,7 +34,7 @@
   The framework expects one title_bar, as a sibling after the layout.
 
   Text: titles use text--base (16 px) at regular weight, one step larger than
-  descriptions (text--small text--regular: 12 px on TRMNL OG, 13 px on
+  descriptions (description text--small text--regular: 12 px on TRMNL OG, 13 px on
   TRMNL X because the framework high-density small size is 13 px; also
   regular weight). Each title shows
   full_name from data.json (name is the fallback when full_name is empty).
@@ -58,8 +58,8 @@
       <img class="image image-dither rounded w--36 h--36 lg:w--52 lg:h--52 lg:portrait:w--44 lg:portrait:h--44 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
       <span class="title text--base text--regular w--full w--min-0" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis;">{{ game_title | escape }}</span>
       {%- if g.description %}
-      <span class="text--small text--regular w--full lg:hidden">{{ g.description | truncatewords: 12, "…" | escape }}</span>
-      <span class="text--small text--regular w--full hidden lg:block">{{ g.description | truncatewords: 20, "…" | escape }}</span>
+      <span class="description text--small text--regular w--full lg:hidden">{{ g.description | truncatewords: 12, "…" | escape }}</span>
+      <span class="description text--small text--regular w--full hidden lg:block">{{ g.description | truncatewords: 20, "…" | escape }}</span>
       {%- endif %}
     </div>
     {%- endfor %}
@@ -100,7 +100,7 @@
       <div class="flex flex--col flex--left w--min-0 grow">
         <span class="title text--base text--regular w--full w--min-0" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis;">{{ game_title | escape }}</span>
         {%- if g.description %}
-        <span class="text--small text--regular w--full">{{ g.description | truncatewords: 11, "…" | escape }}</span>
+        <span class="description text--small text--regular w--full">{{ g.description | truncatewords: 11, "…" | escape }}</span>
         {%- endif %}
       </div>
     </div>

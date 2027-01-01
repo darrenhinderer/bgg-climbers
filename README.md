@@ -91,8 +91,8 @@ rating or movement numbers. The Full view keeps the 4-column Trending TV
 rhythm on top and adds the compact strip to show more games. Titles use the
 regular weight title style (`title text--base text--regular`): 16 px on
 TRMNL OG and TRMNL X. Descriptions use
-`text--small text--regular`, also regular weight (font weight 400): 12 px on
-TRMNL OG and 13 px on TRMNL X. The framework's high-density small size
+`description text--small text--regular`, also regular weight (font weight 400):
+12 px on TRMNL OG and 13 px on TRMNL X. The framework's high-density small size
 (`--font-small-font-size`) is 13 px on TRMNL X; it has no 12 px text role on
 that screen. `text--regular` keeps both at weight 400, and the title stays one
 native size step larger than the description on every view. Titles show
