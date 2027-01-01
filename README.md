@@ -16,10 +16,10 @@ of the public TRMNL recipe for the same screen.
   the weight, player counts (best and suggested) and playing time; the script
   reads those lines for every game and puts them in the weekly JSON and page.
   The BGG game details also supply each game's short description, which goes
-  in the weekly JSON, the site page and the top 10 in `docs/data.json`.
-- `docs/data.json` holds the week, the list id, the top 10 game rows, the 10
-  cover images as 144 x 144 grayscale JPEG data URIs, and two QR code PNG data
-  URIs. TRMNL never fetches an image from BGG, so the "Not rendered yet"
+  in the weekly JSON, the site page and the top 16 in `docs/data.json`.
+- `docs/data.json` holds the week, the list id, the top 16 game rows, the 5
+  cover images for ranks 1 to 5 as 144 x 144 grayscale JPEG data URIs, and two
+  QR code PNG data URIs. TRMNL never fetches an image from BGG, so the "Not rendered yet"
   problem with BGG cover URLs cannot come back. The full list (75 games for
   week ending 2026-12-30) is in `docs/w/<week>/data.json` and
   `docs/w/<week>/index.html`. The weekly JSON has no embedded JPEG data: its
@@ -54,15 +54,16 @@ markup and icon.
 | `list_name` | Full geeklist title |
 | `qr` | 99 x 99 px pure black and white PNG data URI (33 modules at 3 px) for TRMNL OG |
 | `qr_lg` | 231 x 231 px pure black and white PNG data URI (33 modules at 7 px) for TRMNL X |
-| `games` | Top 10 games in list order |
+| `games` | Top 16 games in list order |
 
-Each game row has `name`, `full_name`, `description` and `cover`. The plugin
-screen shows `full_name` in every title, and uses `name` only when `full_name`
-is empty. `description` is the BGG short description with whitespace
-normalized, up to 300 characters, or `null` when BGG has none. The plugin
-screen shows no rating or move numbers. The rank numbers 5 to 10 in the Full
-strip come from the list order, so `docs/data.json` does not carry `rank`,
-`avg`, `move` or `bgg_url`.
+Each game row has `name`, `full_name` and `description`. Games 1 to 5 also
+have `cover`; games 6 to 16 show as titles only, so they carry no cover data.
+The plugin screen shows `full_name` in every title, and uses `name` only when
+`full_name` is empty. `description` is the BGG short description with
+whitespace normalized, up to 300 characters, or `null` when BGG has none. The
+plugin screen shows no rating or move numbers. The rank numbers 5 to 16 in the
+Full strip come from the list order, so `docs/data.json` does not carry
+`rank`, `avg`, `move` or `bgg_url`.
 The full weekly JSON keeps those fields. Both QR codes point to
 `https://darrenhinderer.github.io/trending-board-games/`;
 they come from the pure-Python `segno` package as 1-bit PNGs with whole-pixel
@@ -74,20 +75,20 @@ forum post after they scan.
 The script checks the payload against TRMNL's polling limit (combined data must
 stay under 100 KB). It tries cover JPEG quality 75, 65, 55 and 45 and fails
 without writing anything if the payload stays over 90 KB. The current file is
-about 79 KB with 10 covers at quality 75.
+about 42 KB with 5 covers at quality 75.
 
 ## Plugin layout
 
 | View | What it shows |
 | --- | --- |
-| Full | Four featured games across the top with larger covers, title and short description. A compact strip below has three columns: games 5 to 7 and games 8 to 10 as title-only lists with the rank before each title, plus the QR code in the third column. |
+| Full | Four featured games across the top with larger covers, title and short description. A compact strip below, set off by a larger gap, has three columns: games 5 to 10 and games 11 to 16 as title-only lists with the rank before each title, plus the QR code in the third column. |
 | Half H | Games 1 to 5 in one row with cover and title. |
 | Half V | Games 1 to 5 in rows with cover, title and short description. |
 | Quadrant | Games 1 to 5 in rows with small cover and title. |
 
 There are no averages or moves on the screen: the list order reads left to
 right on the Full top row and Half H, and top to bottom on Half V and
-Quadrant. On the Full view the compact strip prints ranks 5 to 10 before the
+Quadrant. On the Full view the compact strip prints ranks 5 to 16 before the
 titles; those numbers come from the list order, not from a `rank` field in
 `docs/data.json`. The title bar says **Trending Board Games**. The Full view
 keeps the 4-column Trending TV rhythm on top and adds the compact strip to
@@ -128,7 +129,7 @@ week date only, so both fit in the narrow view.
 | `scripts/update.py` | Finds the newest list, reads all games, builds and checks `docs/data.json` and the site pages |
 | `scripts/site_output.py` | Builds the site pages and the per-week JSON that `scripts/update.py` writes under `docs/`; also reads and checks the weight, player counts, playing time and BGG short description |
 | `.github/workflows/update.yml` | Runs the script on a schedule or by hand |
-| `docs/data.json` | The top 10 for TRMNL (written by the script; do not edit by hand) |
+| `docs/data.json` | The top 16 for TRMNL (written by the script; do not edit by hand) |
 | `docs/index.html` | This week's full list page, the QR target (written by the script) |
 | `docs/w/<week>/index.html` | Full list page for one week, with cover art (written by the script; older weeks are kept) |
 | `docs/w/<week>/data.json` | Full weekly list as JSON: rank, name, avg, move, BGG link, large art link (`cover_url`), plus `year`, `bgg_rank`, `prev_bgg_rank`, `geek_rating`, `ratings`, `new_ratings`, `avg_change`, `weight` (0–5, or `null`), `players_best` and `players_suggested` (text such as `5–6`, or `null`), `playing_time` (text such as `30 min` or `30–60 min`, or `null`), and `description` (short text from the BGG game page, or `null`) (written by the script) |
@@ -182,7 +183,7 @@ field is no longer used; remove it if it is still in the plugin settings.
   name: About This Plugin
   category: games
   field_type: author_bio
-  description: "Top 10 trending board games on BoardGameGeek each week, taken from the weekly BGG Climbers by Rank geeklist. Each game shows its cover, title and short description, with no averages. The Full view shows four featured games and a three-column strip: six more titles with their ranks and a QR code that opens the full weekly list on the weekly list site. Data updates every week by itself; no API key is needed."
+  description: "Top 16 trending board games on BoardGameGeek each week, taken from the weekly BGG Climbers by Rank geeklist. Each game shows its title and short description, and the top four also show a cover, with no averages. The Full view shows four featured games and a three-column strip: twelve more titles with their ranks and a QR code that opens the full weekly list on the weekly list site. Data updates every week by itself; no API key is needed."
   github_url: https://github.com/darrenhinderer/trending-board-games
   email_address: darren.hinderer@gmail.com
 ```
