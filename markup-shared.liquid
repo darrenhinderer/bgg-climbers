@@ -38,9 +38,14 @@
   Half V and Quadrant. TRMNL X (landscape and portrait) shows rows in every
   view. Per-item visibility on each device width comes from the counts and
   forloop.index, so one loop serves every width. In every row the game name is
-  the largest text, larger than the move and average text. The QR code sits
-  under the list on TRMNL OG and beside the list on TRMNL X, in the Full view
-  only. The framework expects one title_bar, as a sibling after the layout.
+  the largest text, larger than the move and average text. Where a cover is at
+  least 48 CSS px wide, the rank is a small dark pill with white text on the
+  cover image, at its bottom right corner, in place of a rank column. Where
+  there is no cover, or the cover is smaller, the rank stays a small column.
+  The QR code sits in the bottom right corner: under the list on TRMNL OG
+  and beside the list at the bottom on TRMNL X, in the Full view only for the
+  covers and compact layouts. There is no caption text. The framework expects one
+  title_bar, as a sibling after the layout.
 {%- endcomment -%}
 {% template main %}
 {%- assign games_list = games | default: merge_variables.games -%}
@@ -58,8 +63,10 @@
     {%- for g in games_list limit: totalCount %}
     <div class="column{% if forloop.index > ogCount %} hidden{% endif %}">
       <div class="flex flex--col gap--small">
-        <img class="image image-dither rounded w--36 h--36" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
-        <span class="value value--small value--tnums">#{{ g.rank }}</span>
+        <div class="relative self--center shrink-0">
+          <img class="image image-dither rounded w--36 h--36" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
+          <span class="absolute bottom--1 right--1 z--1 label label--base value--tnums px--1 bg--black text--white rounded--small">#{{ g.rank }}</span>
+        </div>
         <span class="title title--base text--center text--bold h--16" data-clamp="3">{{ g.name | escape }}</span>
         <span class="label label--base text--center">Avg {{ g.avg | escape }}</span>
         <span class="label label--base text--center">{{ g.move | escape }}</span>
@@ -72,16 +79,18 @@
     <div class="flex flex--col flex--evenly gap--none w--min-0 grow h--min-0">
       {%- for g in games_list limit: totalCount %}
       <div class="flex flex--row flex--center-y gap--small w--full{% if forloop.index > lgCount %} lg:landscape:hidden{% endif %}{% if forloop.index > lgPortraitCount %} lg:portrait:hidden{% endif %}">
-        <span class="value value--large value--tnums shrink-0">#{{ g.rank }}</span>
-        <img class="image image-dither rounded w--32 h--32 lg:portrait:w--44 lg:portrait:h--44 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
+        <div class="relative shrink-0">
+          <img class="image image-dither rounded w--32 h--32 lg:portrait:w--44 lg:portrait:h--44" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
+          <span class="absolute bottom--1 right--1 z--1 label label--base value--tnums px--1 bg--black text--white rounded--small">#{{ g.rank }}</span>
+        </div>
         <span class="title title--xxlarge lg:portrait:title--xlarge text--bold w--min-0 grow" data-clamp="2" data-clamp-lg-portrait="3">{{ g.name | escape }}</span>
         <span class="label label--xlarge lg:portrait:label--large text--right shrink-0">Avg {{ g.avg | escape }} · {{ g.move | escape }}</span>
       </div>
       {%- endfor %}
     </div>
     {%- if qr_img_lg %}
-    <div class="flex flex--col flex--center shrink-0">
-      <img class="image" src="{{ qr_img_lg }}" width="113" height="113" alt="QR code: full geeklist on BoardGameGeek">
+    <div class="flex flex--col flex--end self--stretch shrink-0">
+      <img class="image" src="{{ qr_img_lg }}" width="96" height="96" alt="QR code: full geeklist on BoardGameGeek">
     </div>
     {%- endif %}
   </div>
@@ -90,7 +99,10 @@
     {%- for g in games_list limit: totalCount %}
     <div class="column{% if forloop.index > ogCount %} hidden lg:flex{% endif %}{% if forloop.index > lgCount %} lg:landscape:hidden{% endif %}">
       <div class="flex flex--col gap--xsmall">
-        <img class="image image-dither rounded w--24 h--24 lg:w--44 lg:h--44" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
+        <div class="relative self--center w--24 h--24 lg:w--44 lg:h--44 shrink-0">
+          <img class="image image-dither rounded w--full h--full" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
+          <span class="absolute bottom--1 right--1 z--1 label label--base value--tnums px--1 bg--black text--white rounded--small">#{{ g.rank }}</span>
+        </div>
         <span class="title title--base lg:title--large text--center text--bold" data-clamp="3" data-clamp-lg="3">{{ g.name | escape }}</span>
         <span class="label label--base lg:label--xlarge text--center">{{ g.move | escape }}</span>
       </div>
@@ -101,8 +113,10 @@
   <div class="flex flex--col flex--evenly gap--none w--full grow h--min-0 hidden lg:portrait:flex">
     {%- for g in games_list limit: totalCount %}
     <div class="flex flex--row flex--center-y gap--small w--full{% if forloop.index > lgCount %} lg:landscape:hidden{% endif %}{% if forloop.index > lgPortraitCount %} lg:portrait:hidden{% endif %}">
-      <span class="value value--large value--tnums shrink-0">#{{ g.rank }}</span>
-      <img class="image image-dither rounded w--16 h--16 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
+      <div class="relative shrink-0">
+        <img class="image image-dither rounded w--16 h--16" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
+        <span class="absolute bottom--1 right--1 z--1 label label--small value--tnums px--1 bg--black text--white rounded--small">#{{ g.rank }}</span>
+      </div>
       <span class="title title--large text--bold w--min-0 grow" data-clamp="2">{{ g.name | escape }}</span>
       <span class="label label--large text--right shrink-0">Avg {{ g.avg | escape }} · {{ g.move | escape }}</span>
     </div>
@@ -153,20 +167,26 @@
     <div class="flex flex--col flex--evenly gap--none w--min-0 grow h--min-0">
       {%- for g in games_list limit: 10 %}
       <div class="flex flex--row flex--center-y gap--small w--full">
-        <span class="label label--base value--tnums shrink-0">#{{ g.rank }}</span>
         {%- if dense_covers %}
-        <img class="image image-dither rounded w--12 h--12 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
+        <div class="relative shrink-0">
+          <img class="image image-dither rounded w--12 h--12" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
+          <span class="absolute bottom--1 right--1 z--1 label label--small value--tnums px--1 bg--black text--white rounded--small">#{{ g.rank }}</span>
+        </div>
+        {%- else %}
+        <span class="label label--base value--tnums shrink-0">#{{ g.rank }}</span>
         {%- endif %}
         <span class="title title--large text--bold w--min-0 grow" data-clamp="1">{{ g.name | escape }}</span>
         <span class="label label--base text--right shrink-0">Avg {{ g.avg | escape }} · {{ g.move | escape }}</span>
       </div>
       {%- endfor %}
     </div>
+    {%- unless layout_mode == "text" %}
     {%- if qr_img_lg %}
-    <div class="flex flex--col flex--center shrink-0">
-      <img class="image" src="{{ qr_img_lg }}" width="113" height="113" alt="QR code: full geeklist on BoardGameGeek">
+    <div class="flex flex--col flex--end self--stretch shrink-0">
+      <img class="image" src="{{ qr_img_lg }}" width="96" height="96" alt="QR code: full geeklist on BoardGameGeek">
     </div>
     {%- endif %}
+    {%- endunless %}
   </div>
 {%- elsif view == "half_horizontal" %}
   <div class="grid gap--small w--full grow h--min-0 lg:hidden">
@@ -295,10 +315,11 @@
 {%- endif %}
 {%- endif %}
 {%- if view == "full" and qr_img %}
-  <div class="flex flex--row flex--center gap--small w--full shrink-0 lg:hidden">
+  {%- unless layout_mode == "text" %}
+  <div class="flex flex--row flex--center-y flex--end w--full shrink-0 lg:hidden">
     <img class="image" src="{{ qr_img }}" width="87" height="87" alt="QR code: full geeklist on BoardGameGeek">
-    <span class="label label--base">Scan for the full list</span>
   </div>
+  {%- endunless %}
 {%- endif %}
 </div>
 {%- if showTitleBar %}

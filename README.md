@@ -55,16 +55,23 @@ about 79 KB with 10 covers at quality 75.
 With no field value, or any unknown value, the screen uses `covers`. The `text`
 option never uses `cover`, `qr` or `qr_lg`: the file works with those fields
 missing. TRMNL X Quadrant (OG and portrait) shows no cover in `compact` mode
-because the tile is too narrow; all other views show a small cover. The QR code
-shows in the Full view only, under the list on TRMNL OG (87 px) and beside the
-list on TRMNL X (203 px). On every view the game name is the largest text in its
-row, larger than the rank, move and average text.
+because the tile is too narrow; all other views show a small cover.
+
+Where a cover is at least 48 CSS px wide, the rank is a small black pill with
+white text on the cover image, at its bottom right corner. A small rank column
+stays where there is no cover (all `text` views, and Quadrant on OG and portrait)
+or where the cover is too small for a badge (`compact` on OG and Quadrant, and
+Half H landscape `compact`). The QR code shows in the Full view only, for the
+`covers` and `compact` layouts, in the bottom right corner: under the list on
+TRMNL OG (87 x 87 px) and beside the list at the bottom on TRMNL X (96 CSS px,
+about 173 device px). It has no caption text. On every view the game name is the
+largest text in its row, larger than the rank, move and average text.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `markup-shared.liquid` | Markup for the Shared tab: one Liquid template (`main`) with all the markup for the four views and the three layout options |
+| `markup-shared.liquid` | Markup for the Shared tab: one Liquid template (`main`) with all the markup for the four views, the three layout options, the rank badge on covers and the corner QR code |
 | `markup-full-polling.liquid` | Markup for the Full tab: thin render call (columns on OG, rows with QR code on X) |
 | `markup-half-horizontal.liquid` | Markup for the Half H tab: thin render call (columns on OG, rows on X) |
 | `markup-half-vertical.liquid` | Markup for the Half V tab: thin render call (rows with cover, name and "Avg X.X · move") |
