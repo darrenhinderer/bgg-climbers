@@ -56,13 +56,12 @@ markup and icon.
 | `qr_lg` | 231 x 231 px pure black and white PNG data URI (33 modules at 7 px) for TRMNL X |
 | `games` | Top 10 games in list order |
 
-Each game row has `rank`, `name`, `full_name`, `avg`, `move`, `bgg_url`,
-`description` and `cover`. `description` is the BGG short description with
-whitespace normalized, up to 300 characters, or `null` when BGG has none.
-`move` is a symbol and a number: `↑ 5` for a climb and `↓ 3` for a drop. The
-arrow glyphs `↑` and `↓` exist in the TRMNL pixel fonts. The average rating uses
-the short label `Avg 8.2`, because the TRMNL pixel fonts have no star glyph.
-Both QR codes point to `https://darrenhinderer.github.io/trending-board-games/`;
+Each game row has `name`, `full_name`, `description` and `cover`. `description`
+is the BGG short description with whitespace normalized, up to 300 characters,
+or `null` when BGG has none. The plugin screen shows no rank, rating or move
+numbers, so `docs/data.json` does not carry `rank`, `avg`, `move` or `bgg_url`.
+The full weekly JSON keeps those fields. Both QR codes point to
+`https://darrenhinderer.github.io/trending-board-games/`;
 they come from the pure-Python `segno` package as 1-bit PNGs with whole-pixel
 modules. The URL needs a 33-module (version 4) code, so the PNG sizes are
 99 x 99 px and 231 x 231 px. The page for the week links to the BGG geeklist
@@ -72,7 +71,7 @@ forum post after they scan.
 The script checks the payload against TRMNL's polling limit (combined data must
 stay under 100 KB). It tries cover JPEG quality 75, 65, 55 and 45 and fails
 without writing anything if the payload stays over 90 KB. The current file is
-80,704 bytes with 10 covers at quality 75.
+about 79 KB with 10 covers at quality 75.
 
 ## Plugin layout
 
