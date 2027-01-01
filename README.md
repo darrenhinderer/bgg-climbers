@@ -114,7 +114,8 @@ first**: it defines the template that every view tab calls.
 | Quadrant | `markup-quadrant.liquid` |
 
 Paste this into the **Form Fields** editor (YAML). It keeps the existing
-`author_bio` field and adds the `layout` select field:
+`author_bio` field and adds the `layout` select field. Select label/value pairs
+must be unquoted YAML mappings, not quoted strings, or TRMNL rejects the field:
 
 ```yaml
 - keyname: about
@@ -129,9 +130,9 @@ Paste this into the **Form Fields** editor (YAML). It keeps the existing
   field_type: select
   description: "How many games to show and whether to show covers"
   options:
-  - "5 games with covers: covers"
-  - "10 games, compact: compact"
-  - "10 games, text only: text"
+  - 5 games with covers: covers
+  - 10 games, compact: compact
+  - 10 games, text only: text
   default: covers
 ```
 
