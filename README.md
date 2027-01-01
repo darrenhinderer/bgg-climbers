@@ -7,7 +7,12 @@ TRMNL recipe for the same screen.
 - A GitHub Action runs on a schedule. It finds the newest
   "BGG Climbers by Rank - Week ending YYYY-MM-DD" geeklist on BoardGameGeek,
   reads every game in it (all pages), and writes `docs/data.json`, the full
-  weekly list on the Pages site, and the site pages.
+  weekly list on the Pages site, and the site pages. Rank, rating, year,
+  previous rank, Geek Rating, rating count and rating change come from the
+  structured daily CSV files in
+  [beefsack/bgg-ranking-historicals](https://github.com/beefsack/bgg-ranking-historicals),
+  the source the weekly geeklist is built from. The geeklist items are the
+  fallback and supply the game order and art links.
 - `docs/data.json` holds the week, the list id, the top 10 game rows, the 10
   cover images as 144 x 144 grayscale JPEG data URIs, and two QR code PNG data
   URIs. TRMNL never fetches an image from BGG, so the "Not rendered yet"
@@ -20,11 +25,13 @@ TRMNL recipe for the same screen.
   portrait): Full, Half H, Half V and Quadrant. Each view tab is a thin render
   call into that template, as TRMNL's Trending TV recipe does.
 - The QR code in `data.json` opens the weekly list page on the Pages site:
-  `https://darrenhinderer.github.io/bgg-climbers/` (this week). Each game on
-  that page shows its cover art and links to its BoardGameGeek page, and the
-  page links to the week's BGG geeklist, the per-week JSON and the GitHub repo.
-  Older weeks stay at `https://darrenhinderer.github.io/bgg-climbers/w/<week>/`
-  and are listed on the home page.
+  `https://darrenhinderer.github.io/bgg-climbers/` (this week). The page is
+  headed "Trending board games". Each row is one BoardGameGeek link: the
+  larger, uncropped cover art (BGG 350 px fit, full aspect) and the game name
+  open the game's BoardGameGeek page together. The page also links to the
+  week's BGG geeklist, the per-week JSON and the GitHub repo. Older weeks stay
+  at `https://darrenhinderer.github.io/bgg-climbers/w/<week>/` and are listed
+  on the home page.
 
 No server, no TRMNL API key and no secrets are needed. The only thing that
 changes in the TRMNL account is one edit of the plugin settings, form fields,
@@ -92,11 +99,12 @@ largest text in its row, larger than the rank, move and average text.
 | `assets/icon.svg` | Plugin icon: plain board game meeple silhouette, black on transparent, 512 x 512 |
 | `assets/icon.png` | PNG export of the icon (512 x 512, transparent) |
 | `scripts/update.py` | Finds the newest list, reads all games, builds and checks `docs/data.json` and the site pages |
+| `scripts/site_output.py` | Builds the site pages and the per-week JSON that `scripts/update.py` writes under `docs/` |
 | `.github/workflows/update.yml` | Runs the script on a schedule or by hand |
 | `docs/data.json` | The top 10 for TRMNL (written by the script; do not edit by hand) |
 | `docs/index.html` | This week's full list page, the QR target (written by the script) |
 | `docs/w/<week>/index.html` | Full list page for one week, with cover art (written by the script; older weeks are kept) |
-| `docs/w/<week>/data.json` | Full weekly list as JSON: rank, name, avg, move, BGG link, cover link (written by the script) |
+| `docs/w/<week>/data.json` | Full weekly list as JSON: rank, name, avg, move, BGG link, large art link, plus `year`, `bgg_rank`, `prev_bgg_rank`, `geek_rating`, `ratings`, `new_ratings` and `avg_change` (written by the script) |
 | `requirements.txt` | Python packages the script needs (Pillow, Segno) |
 
 ## Weekly run
@@ -104,7 +112,10 @@ largest text in its row, larger than the rank, move and average text.
 The Action runs on Wednesdays at 18:17, 19:17, 20:17, 21:17, 22:17 and 23:17
 UTC, plus a daily catch-up at 06:17 UTC. When a new "by Rank" list is posted it
 reads every game, builds `docs/data.json`, `docs/index.html` and
-`docs/w/<week>/`, and commits them. If the newest list is already published,
+`docs/w/<week>/`, and commits them. The structured weekly ranking uses the
+daily snapshots from the day after the week ends and 7 days earlier; if those
+snapshots are not there yet, or do not match the geeklist order, the script
+falls back to the BGG geeklist items for the week. If the newest list is already published,
 nothing changes. Older pages under `docs/w/` stay in place.
 
 On any error the job fails, writes nothing, and the old `data.json` (and the old
@@ -145,7 +156,7 @@ must be unquoted YAML mappings, not quoted strings, or TRMNL rejects the field:
   name: About This Plugin
   category: games
   field_type: author_bio
-  description: "Top 10 climbers on BoardGameGeek each week, taken from the weekly BGG Climbers by Rank geeklist. Each row shows the rank, the game name, the average rating and the move (↑ climb, ↓ drop). The Full view shows a QR code that opens the full weekly list on the BGG Climbers site. Choose 5 games with covers, 10 games with small covers, or 10 games text only. Data updates every week by itself; no API key is needed."
+  description: "Top 10 trending board games on BoardGameGeek each week, taken from the weekly BGG Climbers by Rank geeklist. Each row shows the rank, the game name, the average rating and the move (↑ climb, ↓ drop). The Full view shows a QR code that opens the full weekly list on the weekly list site. Choose 5 games with covers, 10 games with small covers, or 10 games text only. Data updates every week by itself; no API key is needed."
   github_url: https://github.com/darrenhinderer/bgg-climbers
   email_address: darren.hinderer@gmail.com
 - keyname: layout
