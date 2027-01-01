@@ -10,6 +10,9 @@ import html
 import json
 import os
 import re
+import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 SITE_BASE = "https://darrenhinderer.github.io/bgg-climbers/"
@@ -22,6 +25,12 @@ WEIGHT_RE = re.compile(r"^Weight: (\d+(?:\.\d+)?) / 5 \(\d+ weight ratings?\)$")
 PLAYERS_RE = re.compile(r"^Players: best (.+?), suggested (.+?) \((\d+) votes?\)$")
 TIME_RE = re.compile(r"^Playing time: (\d+(?:[\u2013-]\d+)?) min$")
 RANGE = r"\d+(?:[\u2013-]\d+)?"
+DESCRIPTION_MAX = 300
+API_BASES = ("https://boardgamegeek.com", "https://api.geekdo.com")
+USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
 
 
 def list_item_details(body: str, full_name: str) -> dict:
@@ -73,6 +82,76 @@ def validate_item_details(game: dict, label: str) -> None:
         not isinstance(playing, str) or not re.fullmatch(rf"{RANGE} min", playing)
     ):
         raise ValueError(f"{label}: bad playing time {playing!r}")
+
+
+def validate_description(game: dict, label: str) -> None:
+    """Check the short BGG description of one weekly game."""
+    if "description" not in game:
+        raise ValueError(f"{label}: missing description")
+    desc = game["description"]
+    if desc is not None and (
+        not isinstance(desc, str) or not desc.strip() or len(desc) > DESCRIPTION_MAX
+        or "<" in desc or ">" in desc
+    ):
+        raise ValueError(f"{label}: bad description {desc!r}")
+
+
+def item_description(data: dict, full_name: str, game_id: str) -> str | None:
+    """Read the short BGG description for one game, as plain text."""
+    item = data.get("item") if isinstance(data, dict) else None
+    if not isinstance(item, dict) or str(item.get("id")) != game_id:
+        raise ValueError(f"{full_name}: game {game_id} not in the BGG geekitems answer")
+    value = item.get("short_description")
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError(f"{full_name}: bad BGG description {value!r}")
+    text = " ".join(html.unescape(value).split())
+    if not text:
+        return None
+    if len(text) > DESCRIPTION_MAX or "<" in text or ">" in text:
+        raise ValueError(f"{full_name}: odd BGG description {text[:80]!r}")
+    return text
+
+
+def _get_json(path: str):
+    """Fetch one BGG JSON path, trying the two API domains."""
+    errors = []
+    for base in API_BASES:
+        url = base + path
+        for attempt in range(1, 4):
+            request = urllib.request.Request(
+                url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"}
+            )
+            try:
+                with urllib.request.urlopen(request, timeout=30) as response:
+                    if response.status != 200:
+                        raise ValueError(f"GET {url} returned HTTP {response.status}")
+                    return json.loads(response.read().decode("utf-8"))
+            except urllib.error.HTTPError as exc:
+                errors.append(f"GET {url} returned HTTP {exc.code}")
+                if exc.code not in (429, 500, 502, 503, 504):
+                    break
+            except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+                errors.append(f"GET {url} failed: {exc}")
+            if attempt < 3:
+                time.sleep(2 * attempt)
+    raise ValueError(errors[-1] if errors else f"GET {path} failed")
+
+
+def read_description(game_id: str, full_name: str) -> str | None:
+    """Read the short BGG description for one game."""
+    data = _get_json(f"/api/geekitems?objectid={game_id}&objecttype=thing")
+    time.sleep(0.15)
+    return item_description(data, full_name, game_id)
+
+
+def description_html(game: dict) -> str:
+    """Return the short BGG description line for one game."""
+    text = game.get("description")
+    if not text:
+        return ""
+    return f'<span class="desc">{html.escape(text)}</span>'
 
 
 def serialize(payload: dict) -> bytes:
@@ -143,6 +222,7 @@ def render_page(week: str, list_name: str, list_id: str, games: list[dict], arch
             f"<img class=\"cover\" src=\"{html.escape(game['cover_url'])}\" alt=\"\" loading=\"lazy\" decoding=\"async\">"
             "<span class=\"info\">"
             f"<span class=\"title\">{html.escape(game['name'])}</span>"
+            f"{description_html(game)}"
             "<span class=\"meta\">"
             f"<span class=\"avg\">Avg {html.escape(game['avg'])}</span>"
             f"{move_html(game['move'])}"
@@ -263,6 +343,14 @@ def render_page(week: str, list_name: str, list_id: str, games: list[dict], arch
       overflow-wrap: anywhere;
     }}
     .game:hover .title, .game:focus .title {{ color: var(--accent); text-decoration: underline; }}
+    .desc {{
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }}
     .meta {{
       display: block;
       margin-top: 4px;
@@ -321,6 +409,7 @@ def render_page(week: str, list_name: str, list_id: str, games: list[dict], arch
       .row {{ grid-template-columns: 2rem minmax(0, 1fr); gap: 10px; padding: 14px 18px; }}
       .cover {{ width: 9rem; }}
       .title {{ font-size: 1.08rem; }}
+      .desc {{ font-size: 0.9rem; }}
       .meta {{ font-size: 0.9rem; }}
       .details {{ font-size: 0.84rem; }}
     }}
@@ -355,9 +444,13 @@ def write_site(out_dir: Path, week: str, list_id: str, list_name: str, games: li
     """Write the full weekly list JSON and page, and the home page for this week."""
     full_games = []
     for game in games:
+        game_id = str(game.get("bgg_url", "")).rsplit("/", 1)[-1]
+        full_name = game.get("full_name") or ""
+        if not game_id.isdigit():
+            raise ValueError(f"{full_name or 'game'}: bad BGG link {game.get('bgg_url')!r}")
         item = {
             "rank": game["rank"],
-            "name": game["full_name"],
+            "name": full_name,
             "avg": game["avg"],
             "move": game["move"],
             "bgg_url": game["bgg_url"],
@@ -369,6 +462,8 @@ def write_site(out_dir: Path, week: str, list_id: str, list_name: str, games: li
         ):
             if key in game:
                 item[key] = game[key]
+        item["description"] = read_description(game_id, full_name)
+        validate_description(item, f"full list game {game['rank']}")
         full_games.append(item)
     week_dir = out_dir / "w" / week
     week_dir.mkdir(parents=True, exist_ok=True)
@@ -399,3 +494,5 @@ def write_site(out_dir: Path, week: str, list_id: str, list_name: str, games: li
         out_dir / "index.html",
         render_page(week, list_name, list_id, full_games, older, is_home=True).encode("utf-8"),
     )
+
+
