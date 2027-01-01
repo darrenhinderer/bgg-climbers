@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Board game meeple">
+  <g fill="#000000">
+    <circle cx="256" cy="112" r="80"/>
+    <circle cx="256" cy="282" r="122"/>
+    <rect x="148" y="300" width="92" height="190" rx="46"/>
+    <rect x="272" y="300" width="92" height="190" rx="46"/>
+  </g>
+</svg>

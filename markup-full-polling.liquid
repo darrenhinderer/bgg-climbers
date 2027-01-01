@@ -2,7 +2,7 @@
   BGG Climbers - TRMNL recipe, Full markup tab
   Paste markup-shared.liquid into the Shared tab FIRST. Then paste this file into
   the Full tab. Shared holds the template "main" with all the markup; this tab
-  only calls it, with the view name and the item counts.
+  only calls it, with the view name, the item counts and the layout field.
   Data (Polling strategy): https://darrenhinderer.github.io/bgg-climbers/data.json
 {%- endcomment -%}
-{% render "main", trmnl: trmnl, games: games, week: week, view: "full", showTitleBar: true, totalCount: 5, ogCount: 5, lgCount: 5, lgPortraitCount: 5 %}
+{% render "main", trmnl: trmnl, games: games, week: week, qr: qr, qr_lg: qr_lg, layout: trmnl.plugin_settings.custom_fields_values.layout, view: "full", showTitleBar: true, totalCount: 5, ogCount: 5, lgCount: 5, lgPortraitCount: 5 %}
