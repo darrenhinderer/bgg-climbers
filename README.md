@@ -21,10 +21,10 @@ TRMNL recipe for the same screen.
   call into that template, as TRMNL's Trending TV recipe does.
 - The QR code in `data.json` opens the weekly list page on the Pages site:
   `https://darrenhinderer.github.io/bgg-climbers/` (this week). Each game on
-  that page links to its BoardGameGeek page, and the page links to the week's
-  BGG geeklist, the per-week JSON and the GitHub repo. Older weeks stay at
-  `https://darrenhinderer.github.io/bgg-climbers/w/<week>/` and are listed on
-  the home page.
+  that page shows its cover art and links to its BoardGameGeek page, and the
+  page links to the week's BGG geeklist, the per-week JSON and the GitHub repo.
+  Older weeks stay at `https://darrenhinderer.github.io/bgg-climbers/w/<week>/`
+  and are listed on the home page.
 
 No server, no TRMNL API key and no secrets are needed. The only thing that
 changes in the TRMNL account is one edit of the plugin settings, form fields,
@@ -95,8 +95,8 @@ largest text in its row, larger than the rank, move and average text.
 | `.github/workflows/update.yml` | Runs the script on a schedule or by hand |
 | `docs/data.json` | The top 10 for TRMNL (written by the script; do not edit by hand) |
 | `docs/index.html` | This week's full list page, the QR target (written by the script) |
-| `docs/w/<week>/index.html` | Full list page for one week (written by the script; older weeks are kept) |
-| `docs/w/<week>/data.json` | Full weekly list as JSON: rank, name, avg, move, BGG link (written by the script) |
+| `docs/w/<week>/index.html` | Full list page for one week, with cover art (written by the script; older weeks are kept) |
+| `docs/w/<week>/data.json` | Full weekly list as JSON: rank, name, avg, move, BGG link, cover link (written by the script) |
 | `requirements.txt` | Python packages the script needs (Pillow, Segno) |
 
 ## Weekly run
