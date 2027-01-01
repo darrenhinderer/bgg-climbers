@@ -6,16 +6,25 @@ TRMNL recipe for the same screen.
 
 - A GitHub Action runs on a schedule. It finds the newest
   "BGG Climbers by Rank - Week ending YYYY-MM-DD" geeklist on BoardGameGeek,
-  reads the top 10 games, and writes `docs/data.json` to GitHub Pages.
-- `docs/data.json` holds the week, the list id, the 10 game rows, the 10 cover
-  images as 144 x 144 grayscale JPEG data URIs, and two QR code PNG data URIs.
-  TRMNL never fetches an image from BGG, so the "Not rendered yet" problem with
-  BGG cover URLs cannot come back.
+  reads every game in it (all pages), and writes `docs/data.json`, the full
+  weekly list on the Pages site, and the site pages.
+- `docs/data.json` holds the week, the list id, the top 10 game rows, the 10
+  cover images as 144 x 144 grayscale JPEG data URIs, and two QR code PNG data
+  URIs. TRMNL never fetches an image from BGG, so the "Not rendered yet"
+  problem with BGG cover URLs cannot come back. The full list (75 games for
+  week ending 2026-12-30) is in `docs/w/<week>/data.json` and
+  `docs/w/<week>/index.html`.
 - The TRMNL plugin uses **Strategy = Polling** with the Pages URL as its
   Polling URL. One shared Liquid template (`markup-shared.liquid`) holds all the
   markup for the four recipe views on TRMNL OG and TRMNL X (landscape and
   portrait): Full, Half H, Half V and Quadrant. Each view tab is a thin render
   call into that template, as TRMNL's Trending TV recipe does.
+- The QR code in `data.json` opens the weekly list page on the Pages site:
+  `https://darrenhinderer.github.io/bgg-climbers/` (this week). Each game on
+  that page links to its BoardGameGeek page, and the page links to the week's
+  BGG geeklist, the per-week JSON and the GitHub repo. Older weeks stay at
+  `https://darrenhinderer.github.io/bgg-climbers/w/<week>/` and are listed on
+  the home page.
 
 No server, no TRMNL API key and no secrets are needed. The only thing that
 changes in the TRMNL account is one edit of the plugin settings, form fields,
@@ -36,8 +45,12 @@ Each game row has `rank`, `name`, `full_name`, `avg`, `move` and `cover`.
 `move` is a symbol and a number: `↑ 5` for a climb and `↓ 3` for a drop. The
 arrow glyphs `↑` and `↓` exist in the TRMNL pixel fonts. The average rating uses
 the short label `Avg 8.2`, because the TRMNL pixel fonts have no star glyph.
-Both QR codes point to `https://boardgamegeek.com/geeklist/<list_id>`; they come
-from the pure-Python `segno` package as 1-bit PNGs with whole-pixel modules.
+Both QR codes point to `https://darrenhinderer.github.io/bgg-climbers/`; they
+come from the pure-Python `segno` package as 1-bit PNGs with whole-pixel modules.
+The URL is short enough for a 29-module code, so the PNG sizes stay 87 x 87 px
+and 203 x 203 px. The page for the week links to the BGG geeklist
+(`https://boardgamegeek.com/geeklist/<list_id>`), so users can still reach the
+forum post after they scan.
 
 The script checks the payload against TRMNL's polling limit (combined data must
 stay under 100 KB). It tries cover JPEG quality 75, 65, 55 and 45 and fails
@@ -78,18 +91,21 @@ largest text in its row, larger than the rank, move and average text.
 | `markup-quadrant.liquid` | Markup for the Quadrant tab: thin render call (rows with rank, name and move; cover on X landscape and in compact mode) |
 | `assets/icon.svg` | Plugin icon: plain board game meeple silhouette, black on transparent, 512 x 512 |
 | `assets/icon.png` | PNG export of the icon (512 x 512, transparent) |
-| `scripts/update.py` | Finds the newest list, builds and checks `docs/data.json` |
+| `scripts/update.py` | Finds the newest list, reads all games, builds and checks `docs/data.json` and the site pages |
 | `.github/workflows/update.yml` | Runs the script on a schedule or by hand |
-| `docs/data.json` | The data TRMNL polls (written by the script; do not edit by hand) |
-| `docs/index.html` | A small status page for the Pages site (written by the script) |
+| `docs/data.json` | The top 10 for TRMNL (written by the script; do not edit by hand) |
+| `docs/index.html` | This week's full list page, the QR target (written by the script) |
+| `docs/w/<week>/index.html` | Full list page for one week (written by the script; older weeks are kept) |
+| `docs/w/<week>/data.json` | Full weekly list as JSON: rank, name, avg, move, BGG link (written by the script) |
 | `requirements.txt` | Python packages the script needs (Pillow, Segno) |
 
 ## Weekly run
 
 The Action runs on Wednesdays at 18:17, 19:17, 20:17, 21:17, 22:17 and 23:17
 UTC, plus a daily catch-up at 06:17 UTC. When a new "by Rank" list is posted it
-builds `docs/data.json` and commits it. If the newest list is already published,
-nothing changes.
+reads every game, builds `docs/data.json`, `docs/index.html` and
+`docs/w/<week>/`, and commits them. If the newest list is already published,
+nothing changes. Older pages under `docs/w/` stay in place.
 
 On any error the job fails, writes nothing, and the old `data.json` (and the old
 screen) stays in place. The log names the failed step.
@@ -129,7 +145,7 @@ must be unquoted YAML mappings, not quoted strings, or TRMNL rejects the field:
   name: About This Plugin
   category: games
   field_type: author_bio
-  description: "Top 10 climbers on BoardGameGeek each week, taken from the weekly BGG Climbers by Rank geeklist. Each row shows the rank, the game name, the average rating and the move (↑ climb, ↓ drop). The Full view shows a QR code that opens the week's full geeklist on BoardGameGeek. Choose 5 games with covers, 10 games with small covers, or 10 games text only. Data updates every week by itself; no API key is needed."
+  description: "Top 10 climbers on BoardGameGeek each week, taken from the weekly BGG Climbers by Rank geeklist. Each row shows the rank, the game name, the average rating and the move (↑ climb, ↓ drop). The Full view shows a QR code that opens the full weekly list on the BGG Climbers site. Choose 5 games with covers, 10 games with small covers, or 10 games text only. Data updates every week by itself; no API key is needed."
   github_url: https://github.com/darrenhinderer/bgg-climbers
   email_address: darren.hinderer@gmail.com
 - keyname: layout
@@ -166,6 +182,8 @@ classes only, with no custom fonts or inline CSS.
 - **Screen did not change after Wednesday**: read the last Action run. If it is
   green with "Already published", BGG has not posted the new list yet; the next
   run picks it up. Then click **Force refresh** on the plugin settings page.
+- **QR code opens the wrong week**: the QR points to the site home page, which
+  always shows the newest week. The device QR is rebuilt with each `data.json`.
 - **Plugin shows an error**: open
   `https://darrenhinderer.github.io/bgg-climbers/data.json` in a browser. It must
   show JSON.
