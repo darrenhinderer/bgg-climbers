@@ -4,8 +4,10 @@
 What it does:
   1. Reads the "BGG Rank and Rating Climbers Index" geeklist on BoardGameGeek
      and picks the newest "BGG Climbers by Rank - Week ending YYYY-MM-DD" list.
-  2. Reads every game of that list from the BoardGameGeek JSON API, page by
-     page, and keeps the top 10 for the screen.
+  2. Reads every game of that list. Ranking and rating details come from the
+     structured daily CSV files in github.com/beefsack/bgg-ranking-historicals
+     (the source the weekly geeklist is built from), with the BoardGameGeek
+     geeklist items as a fallback. The top 10 go to the screen.
   3. Downloads the 10 covers and turns each one into a 144 x 144 grayscale JPEG
      data URI. TRMNL never has to fetch an image from BGG.
   4. Makes a black and white QR code (29 modules, whole pixels, no grey) that
@@ -32,7 +34,7 @@ from __future__ import annotations
 
 import argparse
 import base64
-import html
+import csv
 import io
 import json
 import os
@@ -41,11 +43,25 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import segno
 from PIL import Image, ImageOps
+
+from site_output import (
+    GEEKLIST_URL,
+    REPO_URL,
+    SITE_BASE,
+    WEEK_RE,
+    read_existing_week,
+    render_page,
+    serialize,
+    write_atomic,
+    write_if_changed,
+    write_site,
+)
+
 
 REPO_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_OUT = REPO_DIR / "docs" / "data.json"
@@ -61,7 +77,7 @@ USER_AGENT = (
 )
 
 # Screen rules.
-TOP_N = 10                        # the data holds the top 10 climbers (5 for the
+TOP_N = 10                        # the data holds the top 10 trending board games (5 for the
                                   # default layout, 10 for the dense layouts)
 NAME_CHARS_FOR_TWO_LINES = 24     # longer names are shortened to fit the screen
 IMAGE_SIZE = 144                  # px; matches w--36 h--36 in the markup
@@ -75,17 +91,21 @@ MAX_PAYLOAD_BYTES = 90 * 1024
 # 29-module (version 3) code at whole-pixel scales: 87 px for TRMNL OG
 # (800 x 480) and 203 px for TRMNL X (shown at 96 CSS px, about 173 device px
 # on the 1.8x panel).
-SITE_BASE = "https://darrenhinderer.github.io/bgg-climbers/"
 QR_ERROR = "l"
 QR_OG_SCALE = 3
 QR_X_SCALE = 7
-GEEKLIST_URL = "https://boardgamegeek.com/geeklist/"
 GAME_URL = "https://boardgamegeek.com/boardgame/"
-REPO_URL = "https://github.com/darrenhinderer/bgg-climbers"
 QR_URL = SITE_BASE
 
+# Structured ranking data: daily CSV snapshots from beefsack/bgg-ranking-historicals.
+# The weekly list compares the snapshot from the day after the week ends with
+# the one 7 days before it, for games with at least 200 ratings.
+RANKINGS_BASE = "https://raw.githubusercontent.com/beefsack/bgg-ranking-historicals/master/"
+RANKINGS_PERIOD_DAYS = 7
+RANKINGS_MIN_RATINGS = 200
+RANKING_COLUMNS = ("ID", "Name", "Year", "Rank", "Average", "Bayes average", "Users rated", "URL", "Thumbnail")
+
 LIST_NAME_RE = re.compile(r"^BGG Climbers by Rank - Week ending (\d{4}-\d{2}-\d{2})$")
-WEEK_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MOVE_RE = re.compile(r"^(\u2191|\u2193) [1-9]\d*$")
 AVG_RE = re.compile(r"^\d{1,2}\.\d$")
 CLIMB_RE = re.compile(r"(Climbed|Dropped) (\d+) places?: #(\d+) (?:\u2192|->) #(\d+)")
@@ -305,9 +325,18 @@ def read_list_items(list_id: str) -> list[dict]:
     return entries
 
 
-def read_games(list_id: str) -> list[dict]:
-    """Read every game of a geeklist, in list order (rank 1 = first item)."""
-    entries = read_list_items(list_id)
+def art_url_of(entry: dict, full_name: str) -> str:
+    """Return a larger BGG art URL (350 px fit, no crop) for the site page."""
+    linked = (entry.get("linkedImage") or {}).get("image") or {}
+    for key in ("src@2x", "src"):
+        candidate = linked.get(key)
+        if isinstance(candidate, str) and candidate.startswith(ALLOWED_IMAGE_HOST):
+            return candidate
+    return cover_url_of(entry, full_name)
+
+
+def read_games_from_entries(list_id: str, entries: list[dict]) -> list[dict]:
+    """Read games from BGG geeklist entries, in list order (rank 1 = first item)."""
     games = []
     for position, entry in enumerate(entries, start=1):
         item = entry.get("item") or {}
@@ -326,6 +355,7 @@ def read_games(list_id: str) -> list[dict]:
 
         games.append(
             {
+                "id": game_id,
                 "rank": position,
                 "name": shorten_name(full_name),
                 "full_name": full_name,
@@ -333,8 +363,96 @@ def read_games(list_id: str) -> list[dict]:
                 "move": move_text(entry.get("body") or "", full_name),
                 "bgg_url": GAME_URL + game_id,
                 "cover_url": cover_url_of(entry, full_name),
+                "art_url": art_url_of(entry, full_name),
             }
         )
+    return games
+
+
+def read_games(list_id: str) -> list[dict]:
+    """Read every game of a geeklist from the BoardGameGeek listitem API."""
+    return read_games_from_entries(list_id, read_list_items(list_id))
+
+
+def read_ranking_csv(day: str) -> dict[str, dict]:
+    """Read one daily bgg-ranking-historicals CSV file into an ID -> row dict."""
+    url = f"{RANKINGS_BASE}{day}.csv"
+    raw = http_get(url, "text/csv")
+    text = raw.decode("utf-8-sig")
+    reader = csv.DictReader(io.StringIO(text))
+    if not reader.fieldnames or any(col not in reader.fieldnames for col in RANKING_COLUMNS):
+        raise UpdateError(f"ranking CSV {day}: unexpected columns {reader.fieldnames!r}")
+    rows: dict[str, dict] = {}
+    for row in reader:
+        game_id = (row.get("ID") or "").strip()
+        if not game_id.isdigit():
+            continue
+        rows[game_id] = row
+    if len(rows) < TOP_N:
+        raise UpdateError(f"ranking CSV {day}: only {len(rows)} games in the file")
+    return rows
+
+
+def read_structured_games(week: str) -> list[dict]:
+    """Build the weekly ranking from two daily ranking snapshots.
+
+    The weekly list "Week ending W" compares the snapshot from W + 1 day with
+    the one 7 days before it, and keeps games with at least 200 ratings.
+    Returns every candidate in rank order, with extra structured fields.
+    """
+    end = date.fromisoformat(week) + timedelta(days=1)
+    start = end - timedelta(days=RANKINGS_PERIOD_DAYS)
+    new_rows = read_ranking_csv(end.isoformat())
+    old_rows = read_ranking_csv(start.isoformat())
+    candidates = []
+    for game_id, new in new_rows.items():
+        old = old_rows.get(game_id)
+        if old is None:
+            continue
+        try:
+            new_rank = int(new["Rank"])
+            old_rank = int(old["Rank"])
+            ratings = int(new["Users rated"])
+            old_ratings = int(old["Users rated"])
+            average = float(new["Average"])
+            old_average = float(old["Average"])
+            geek = float(new["Bayes average"])
+        except (TypeError, ValueError):
+            continue
+        if new_rank <= 0 or old_rank <= 0 or ratings < RANKINGS_MIN_RATINGS:
+            continue
+        if old_rank == new_rank:
+            continue
+        full_name = " ".join((new["Name"] or "").split())
+        if not full_name or not 1 <= average <= 10:
+            continue
+        delta = old_rank - new_rank
+        move = f"\u2191 {delta}" if delta > 0 else f"\u2193 {-delta}"
+        year = (new.get("Year") or "").strip()
+        candidates.append(
+            (
+                old_rank / new_rank,
+                {
+                    "id": game_id,
+                    "name": shorten_name(full_name),
+                    "full_name": full_name,
+                    "avg": f"{average:.1f}",
+                    "move": move,
+                    "bgg_url": GAME_URL + game_id,
+                    "year": int(year) if year.isdigit() else None,
+                    "bgg_rank": new_rank,
+                    "prev_bgg_rank": old_rank,
+                    "geek_rating": round(geek, 3),
+                    "ratings": ratings,
+                    "new_ratings": max(ratings - old_ratings, 0),
+                    "avg_change": round(average - old_average, 2),
+                },
+            )
+        )
+    candidates.sort(key=lambda item: -item[0])
+    games = [game for _, game in candidates]
+    for rank, game in enumerate(games, start=1):
+        game["rank"] = rank
     return games
 
 
@@ -512,283 +630,6 @@ def validate_full_list(week: str, games: list[dict]) -> None:
             raise UpdateError(f"full list game {index}: bad cover URL {cover!r}")
 
 
-def serialize(payload: dict) -> bytes:
-    return (json.dumps(payload, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
-
-
-def read_existing_week(path: Path) -> str | None:
-    try:
-        existing = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    week = existing.get("week") if isinstance(existing, dict) else None
-    return week if isinstance(week, str) else None
-
-
-def write_if_changed(path: Path, content: bytes) -> None:
-    if path.exists() and path.read_bytes() == content:
-        return
-    write_atomic(path, content)
-
-
-def write_atomic(path: Path, content: bytes) -> None:
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_bytes(content)
-    os.replace(tmp, path)
-
-
-def week_url(week: str) -> str:
-    return f"{SITE_BASE}w/{week}/"
-
-
-def move_html(move: str) -> str:
-    """Return the move text with a style class for climb or drop."""
-    direction = "up" if move.startswith("\u2191") else "down"
-    return f'<span class="move {direction}">{html.escape(move)}</span>'
-
-
-def render_page(week: str, list_name: str, list_id: str, games: list[dict], archive: list[str], is_home: bool) -> str:
-    """Build one static weekly list page, made for phones first."""
-    rows = []
-    for game in games:
-        rows.append(
-            "      <li class=\"row\">"
-            f"<span class=\"rank\" aria-hidden=\"true\">{game['rank']}</span>"
-            f"<img class=\"cover\" src=\"{html.escape(game['cover_url'])}\" alt=\"\" width=\"56\" height=\"56\" loading=\"lazy\" decoding=\"async\">"
-            "<div class=\"body\">"
-            f"<a class=\"game\" href=\"{html.escape(game['bgg_url'])}\">{html.escape(game['name'])}</a>"
-            "<div class=\"meta\">"
-            f"<span class=\"avg\">Avg {html.escape(game['avg'])}</span>"
-            f"{move_html(game['move'])}"
-            "</div>"
-            "</div>"
-            "</li>"
-        )
-    rows_html = "\n".join(rows)
-    archive_html = ""
-    if archive:
-        links = "\n".join(
-            f'      <li><a href="/w/{w}/">Week ending {w}</a></li>' for w in archive
-        )
-        archive_html = f"""
-  <section class="archive">
-    <h2>Earlier weeks</h2>
-    <ul>
-{links}
-    </ul>
-  </section>"""
-    count = len(games)
-    noun = "climber" if count == 1 else "climbers"
-    geeklist = f"{GEEKLIST_URL}{list_id}"
-    canonical = SITE_BASE if is_home else week_url(week)
-    json_href = f"/w/{week}/data.json"
-    return f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>BGG Climbers - week ending {week}</title>
-  <meta name="description" content="The {count} games that climbed the most on BoardGameGeek, week ending {week}.">
-  <link rel="canonical" href="{canonical}">
-  <style>
-    :root {{
-      --ink: #141414;
-      --muted: #5c5a54;
-      --paper: #f6f4ee;
-      --card: #ffffff;
-      --line: #e3dfd4;
-      --accent: #1d5c45;
-      --up: #1d5c45;
-      --down: #9a3412;
-    }}
-    * {{ box-sizing: border-box; }}
-    html {{ background: var(--paper); }}
-    body {{
-      margin: 0;
-      color: var(--ink);
-      background: var(--paper);
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      font-size: 16px;
-      line-height: 1.4;
-      -webkit-text-size-adjust: 100%;
-    }}
-    .wrap {{ max-width: 720px; margin: 0 auto; padding: 28px 16px 48px; }}
-    header {{ margin-bottom: 20px; }}
-    .brand {{
-      display: inline-block;
-      font-size: 0.78rem;
-      font-weight: 700;
-      letter-spacing: 0.09em;
-      text-transform: uppercase;
-      color: var(--accent);
-      text-decoration: none;
-    }}
-    h1 {{ margin: 8px 0 6px; font-size: 1.55rem; line-height: 1.15; letter-spacing: -0.02em; }}
-    .date {{ white-space: nowrap; }}
-    .lede {{ margin: 0; color: var(--muted); font-size: 0.98rem; }}
-    .list {{
-      list-style: none;
-      margin: 20px 0 0;
-      padding: 0;
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      overflow: hidden;
-    }}
-    .row {{
-      display: grid;
-      grid-template-columns: 1.6rem 3.5rem minmax(0, 1fr);
-      gap: 10px;
-      align-items: center;
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--line);
-    }}
-    .row:last-child {{ border-bottom: 0; }}
-    .rank {{
-      color: var(--muted);
-      font-size: 0.85rem;
-      font-variant-numeric: tabular-nums;
-      text-align: right;
-    }}
-    .cover {{
-      display: block;
-      width: 3.5rem;
-      height: 3.5rem;
-      object-fit: cover;
-      border-radius: 8px;
-      background: var(--line);
-      border: 1px solid var(--line);
-    }}
-    .game {{
-      color: var(--ink);
-      font-weight: 700;
-      font-size: 1.02rem;
-      text-decoration: none;
-      overflow-wrap: anywhere;
-    }}
-    .game:hover, .game:focus {{ color: var(--accent); text-decoration: underline; }}
-    .meta {{
-      margin-top: 3px;
-      color: var(--muted);
-      font-size: 0.86rem;
-      font-variant-numeric: tabular-nums;
-    }}
-    .avg {{ margin-right: 10px; }}
-    .move {{ font-weight: 600; }}
-    .move.up {{ color: var(--up); }}
-    .move.down {{ color: var(--down); }}
-    .actions {{
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 22px;
-    }}
-    .button {{
-      display: inline-block;
-      padding: 11px 16px;
-      border-radius: 10px;
-      font-weight: 600;
-      font-size: 0.95rem;
-      text-decoration: none;
-      color: #fff;
-      background: var(--accent);
-    }}
-    .button.secondary {{
-      color: var(--ink);
-      background: var(--card);
-      border: 1px solid var(--line);
-    }}
-    .foot {{
-      margin-top: 26px;
-      color: var(--muted);
-      font-size: 0.86rem;
-    }}
-    .foot a {{ color: var(--accent); }}
-    .archive {{ margin-top: 30px; }}
-    .archive h2 {{ margin: 0 0 8px; font-size: 1rem; }}
-    .archive ul {{ margin: 0; padding: 0; list-style: none; }}
-    .archive li {{ margin: 0 0 6px; }}
-    .archive a {{ color: var(--accent); font-weight: 600; text-decoration: none; }}
-    .archive a:hover {{ text-decoration: underline; }}
-    @media (min-width: 640px) {{
-      .wrap {{ padding: 44px 24px 64px; }}
-      h1 {{ font-size: 2.3rem; }}
-      .row {{ grid-template-columns: 2rem 4rem minmax(0, 1fr); gap: 12px; padding: 14px 18px; }}
-      .cover {{ width: 4rem; height: 4rem; }}
-      .game {{ font-size: 1.08rem; }}
-      .meta {{ font-size: 0.9rem; }}
-    }}
-  </style>
-</head>
-<body>
-  <div class="wrap">
-    <header>
-      <a class="brand" href="/">BGG Climbers</a>
-      <h1>Week ending <span class="date">{week}</span></h1>
-      <p class="lede">{count} {noun} on BoardGameGeek this week, in rank order. Tap a game to open its BoardGameGeek page.</p>
-    </header>
-    <ol class="list">
-{rows_html}
-    </ol>
-    <div class="actions">
-      <a class="button" href="{html.escape(geeklist)}">Open the BGG geeklist</a>
-      <a class="button secondary" href="{json_href}">JSON data</a>
-    </div>
-    <p class="foot">
-      Source: {html.escape(list_name)} on BoardGameGeek.
-      The BGG Climbers TRMNL plugin is on
-      <a href="{REPO_URL}">GitHub</a>.
-    </p>{archive_html}
-  </div>
-</body>
-</html>
-"""
-
-
-def write_site(out_dir: Path, week: str, list_id: str, list_name: str, games: list[dict]) -> None:
-    """Write the full weekly list JSON and page, and the home page for this week."""
-    full_games = [
-        {
-            "rank": game["rank"],
-            "name": game["full_name"],
-            "avg": game["avg"],
-            "move": game["move"],
-            "bgg_url": game["bgg_url"],
-            "cover_url": game["cover_url"],
-        }
-        for game in games
-    ]
-    week_dir = out_dir / "w" / week
-    week_dir.mkdir(parents=True, exist_ok=True)
-    week_json = {
-        "week": week,
-        "list_id": list_id,
-        "list_name": list_name,
-        "list_url": GEEKLIST_URL + list_id,
-        "count": len(full_games),
-        "games": full_games,
-    }
-    write_if_changed(week_dir / "data.json", serialize(week_json))
-
-    older = sorted(
-        (
-            path.name
-            for path in (out_dir / "w").iterdir()
-            if path.is_dir() and WEEK_RE.match(path.name) and path.name != week
-            and (path / "index.html").exists()
-        ),
-        reverse=True,
-    )
-    write_if_changed(
-        week_dir / "index.html",
-        render_page(week, list_name, list_id, full_games, older, is_home=False).encode("utf-8"),
-    )
-    write_if_changed(
-        out_dir / "index.html",
-        render_page(week, list_name, list_id, full_games, older, is_home=True).encode("utf-8"),
-    )
-
-
 # --------------------------------------------------------------------------
 # Main
 # --------------------------------------------------------------------------
@@ -837,9 +678,32 @@ def main(argv: list[str] | None = None) -> int:
             print("Tick 'force' in Run workflow, or pass --force, to rebuild this week.")
             return 0
 
-        all_games = read_games(list_id)
+        entries = read_list_items(list_id)
+        entry_by_id = {str((e.get("item") or {}).get("id") or ""): e for e in entries}
+        try:
+            structured = read_structured_games(week)
+            ordered_ids = [g["id"] for g in structured[: len(entries)]]
+            if ordered_ids != list(entry_by_id.keys()):
+                raise UpdateError("the ranking snapshots do not match the geeklist order")
+            all_games = structured[: len(entries)]
+            for game in all_games:
+                entry = entry_by_id[game["id"]]
+                game["cover_url"] = cover_url_of(entry, game["full_name"])
+                game["art_url"] = art_url_of(entry, game["full_name"])
+            print(
+                f"Data source: beefsack/bgg-ranking-historicals "
+                f"({(date.fromisoformat(week) + timedelta(days=1)).isoformat()} and "
+                f"{(date.fromisoformat(week) - timedelta(days=RANKINGS_PERIOD_DAYS - 1)).isoformat()})"
+            )
+        except UpdateError as exc:
+            print(f"Structured ranking data not used ({exc}); reading the BGG geeklist items instead.")
+            all_games = read_games_from_entries(list_id, entries)
         validate_full_list(week, all_games)
-        games = [dict(game) for game in all_games[:TOP_N]]
+        top_games = all_games[:TOP_N]
+        games = [
+            {key: game[key] for key in ("rank", "name", "full_name", "avg", "move", "bgg_url")}
+            for game in top_games
+        ]
         print(f"List: {name} (geeklist {list_id}, {len(all_games)} games)")
         for game in games:
             print(
@@ -847,7 +711,7 @@ def main(argv: list[str] | None = None) -> int:
                 f"{game['move']} | full name: {game['full_name']}"
             )
 
-        squares = [fetch_cover(game.pop("cover_url")) for game in games]
+        squares = [fetch_cover(game["cover_url"]) for game in top_games]
         qr_og = encode_qr(QR_URL, QR_OG_SCALE)
         qr_x = encode_qr(QR_URL, QR_X_SCALE)
         print(f"QR code URL: {QR_URL} ({len(qr_matrix(QR_URL))} modules, {QR_OG_SCALE} px and {QR_X_SCALE} px modules)")
