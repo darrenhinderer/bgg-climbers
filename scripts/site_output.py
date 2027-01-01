@@ -1,4 +1,4 @@
-"""Static Pages site output for the Trending board games TRMNL plugin.
+"""Static Pages site output for the Trending Board Games TRMNL plugin.
 
 Builds the weekly list page, the home page and the per-week JSON that the
 script in update.py writes under docs/.
@@ -273,7 +273,7 @@ def render_page(week: str, list_name: str, list_id: str, games: list[dict], arch
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Trending board games - week ending {week}</title>
+  <title>Trending Board Games - week ending {week}</title>
   <meta name="description" content="The {count} trending board games on BoardGameGeek, week ending {week}.">
   <link rel="canonical" href="{canonical}">
   <style>
@@ -437,7 +437,7 @@ def render_page(week: str, list_name: str, list_id: str, games: list[dict], arch
 <body>
   <div class="wrap">
     <header>
-      <a class="brand" href="/">Trending board games</a>
+      <a class="brand" href="/">Trending Board Games</a>
       <h1>Week ending <span class="date">{week}</span></h1>
       <p class="lede">{count} trending board games on BoardGameGeek this week, in rank order. Tap a game or its cover to open its BoardGameGeek page.</p>
     </header>
@@ -450,7 +450,7 @@ def render_page(week: str, list_name: str, list_id: str, games: list[dict], arch
     </div>
     <p class="foot">
       Source: {html.escape(list_name)} on BoardGameGeek.
-      The Trending board games TRMNL plugin is on
+      The Trending Board Games TRMNL plugin is on
       <a href="{REPO_URL}">GitHub</a>.
     </p>{archive_html}
   </div>
@@ -507,3 +507,5 @@ def write_site(out_dir: Path, week: str, list_id: str, list_name: str, games: li
         out_dir / "index.html",
         render_page(week, list_name, list_id, full_games, older, is_home=True).encode("utf-8"),
     )
+
+
