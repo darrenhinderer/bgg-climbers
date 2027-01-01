@@ -87,17 +87,23 @@ reads left to right on Full and Half H, and top to bottom on Half V and
 Quadrant. The title bar says **Trending Board Games**, and there are no rank,
 rating or movement numbers. The Full view keeps the 4-column Trending TV
 rhythm on top and adds the compact strip to show more games. Titles use the
-regular weight title style (`title title--small text--regular`); descriptions
-use `description description--large`, the same font size and style as
-Trending TV. Text is cut at word boundaries with a real ellipsis
-character (`…`): titles use up to four words (three in the Full strip), Full
-descriptions use up to 12 words on TRMNL OG and 20 words on TRMNL X, and Half
-V descriptions use up to 11 words. The markup uses no `data-clamp` and no bold
-title class. The QR code shows in the Full view only: 96 px on TRMNL OG and
-230 px on TRMNL X, as the sixth slot of the compact strip. Each rendered view
-has one `layout` and one `title_bar` that follows it. On Half V and Quadrant
-the title bar shows the brand and the week date only, so both fit in the
-narrow view.
+regular weight title style (`title title--base text--regular`): 21 px on
+TRMNL OG and TRMNL X. Descriptions use
+`description description--large text--regular`: 16 px, also regular weight
+(font weight 400). `text--regular` overrides the bold weight that
+`description--large` has in the framework, so the title is one size step
+larger than the description on every view. Titles keep the full game name and
+use one line with a real CSS ellipsis (`white-space: nowrap; overflow: hidden;
+text-overflow: ellipsis` on the title span): only the end that does not fit is
+replaced by `…`. The framework has no ellipsis utility class, so those three
+properties are the only inline CSS. Descriptions are cut at word boundaries
+with a real ellipsis character (`…`): Full descriptions use up to 12 words on
+TRMNL OG and 20 words on TRMNL X, and Half V descriptions use up to 11 words.
+The markup uses no `data-clamp` and no bold class. The QR code shows in the
+Full view only: 96 px on TRMNL OG and 230 px on TRMNL X, as the sixth slot of
+the compact strip. Each rendered view has one `layout` and one `title_bar`
+that follows it. On Half V and Quadrant the title bar shows the brand and the
+week date only, so both fit in the narrow view.
 
 ## Files
 
@@ -187,7 +193,9 @@ renderer it arrives empty there.
 A public recipe needs all four views, because people can place the recipe next
 to others in a mashup. Each rendered view has one `layout` and one `title_bar`
 that follows it, as the TRMNL framework requires. The markup uses framework
-classes only, with no custom fonts or inline CSS.
+classes, with no custom fonts. One small inline CSS rule on the title span
+gives the single-line ellipsis, because the framework has no ellipsis utility
+class.
 
 ## Troubleshooting
 
