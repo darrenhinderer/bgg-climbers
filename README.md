@@ -6,10 +6,11 @@ TRMNL recipe for the same screen.
 
 - A GitHub Action runs on a schedule. It finds the newest
   "BGG Climbers by Rank - Week ending YYYY-MM-DD" geeklist on BoardGameGeek,
-  reads the top 5 games, and writes `docs/data.json` to GitHub Pages.
-- `docs/data.json` holds the week, the 5 game rows, and the 5 cover images as
-  144 x 144 grayscale JPEG data URIs. TRMNL never fetches an image from BGG, so
-  the "Not rendered yet" problem with BGG cover URLs cannot come back.
+  reads the top 10 games, and writes `docs/data.json` to GitHub Pages.
+- `docs/data.json` holds the week, the list id, the 10 game rows, the 10 cover
+  images as 144 x 144 grayscale JPEG data URIs, and two QR code PNG data URIs.
+  TRMNL never fetches an image from BGG, so the "Not rendered yet" problem with
+  BGG cover URLs cannot come back.
 - The TRMNL plugin uses **Strategy = Polling** with the Pages URL as its
   Polling URL. One shared Liquid template (`markup-shared.liquid`) holds all the
   markup for the four recipe views on TRMNL OG and TRMNL X (landscape and
@@ -17,22 +18,64 @@ TRMNL recipe for the same screen.
   call into that template, as TRMNL's Trending TV recipe does.
 
 No server, no TRMNL API key and no secrets are needed. The only thing that
-changes in the TRMNL account is one edit of the plugin settings and markup.
+changes in the TRMNL account is one edit of the plugin settings, form fields,
+markup and icon.
+
+## Data (`docs/data.json`)
+
+| Field | Meaning |
+| --- | --- |
+| `week` | Week ending date of the list (`YYYY-MM-DD`) |
+| `list_id` | BoardGameGeek geeklist id |
+| `list_name` | Full geeklist title |
+| `qr` | 87 x 87 px pure black and white PNG data URI (29 modules at 3 px) for TRMNL OG |
+| `qr_lg` | 203 x 203 px pure black and white PNG data URI (29 modules at 7 px) for TRMNL X |
+| `games` | Top 10 games in list order |
+
+Each game row has `rank`, `name`, `full_name`, `avg`, `move` and `cover`.
+`move` is a symbol and a number: `↑ 5` for a climb and `↓ 3` for a drop. The
+arrow glyphs `↑` and `↓` exist in the TRMNL pixel fonts. The average rating uses
+the short label `Avg 8.2`, because the TRMNL pixel fonts have no star glyph.
+Both QR codes point to `https://boardgamegeek.com/geeklist/<list_id>`; they come
+from the pure-Python `segno` package as 1-bit PNGs with whole-pixel modules.
+
+The script checks the payload against TRMNL's polling limit (combined data must
+stay under 100 KB). It tries cover JPEG quality 75, 65, 55 and 45 and fails
+without writing anything if the payload stays over 90 KB. The current file is
+about 79 KB with 10 covers at quality 75.
+
+## Screen options (custom field `layout`)
+
+| Choice | Stored value | What the screen shows |
+| --- | --- | --- |
+| 5 games with covers | `covers` | The original look: top 5 games with covers (default) |
+| 10 games, compact | `compact` | Top 10 games with small covers |
+| 10 games, text only | `text` | Top 10 games, text only, no images |
+
+With no field value, or any unknown value, the screen uses `covers`. The `text`
+option never uses `cover`, `qr` or `qr_lg`: the file works with those fields
+missing. TRMNL X Quadrant (OG and portrait) shows no cover in `compact` mode
+because the tile is too narrow; all other views show a small cover. The QR code
+shows in the Full view only, under the list on TRMNL OG (87 px) and beside the
+list on TRMNL X (203 px). On every view the game name is the largest text in its
+row, larger than the rank, move and average text.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `markup-shared.liquid` | Markup for the Shared tab: one Liquid template (`main`) with all the markup for the four views |
-| `markup-full-polling.liquid` | Markup for the Full tab: thin render call (OG columns, X rows) |
-| `markup-half-horizontal.liquid` | Markup for the Half H tab: thin render call (OG columns, X rows, X portrait list) |
+| `markup-shared.liquid` | Markup for the Shared tab: one Liquid template (`main`) with all the markup for the four views and the three layout options |
+| `markup-full-polling.liquid` | Markup for the Full tab: thin render call (columns on OG, rows with QR code on X) |
+| `markup-half-horizontal.liquid` | Markup for the Half H tab: thin render call (columns on OG, rows on X) |
 | `markup-half-vertical.liquid` | Markup for the Half V tab: thin render call (rows with cover, name and "Avg X.X · move") |
-| `markup-quadrant.liquid` | Markup for the Quadrant tab: thin render call (rows with rank, name and move; cover on X only) |
+| `markup-quadrant.liquid` | Markup for the Quadrant tab: thin render call (rows with rank, name and move; cover on X landscape and in compact mode) |
+| `assets/icon.svg` | Plugin icon: plain board game meeple silhouette, black on transparent, 512 x 512 |
+| `assets/icon.png` | PNG export of the icon (512 x 512, transparent) |
 | `scripts/update.py` | Finds the newest list, builds and checks `docs/data.json` |
 | `.github/workflows/update.yml` | Runs the script on a schedule or by hand |
 | `docs/data.json` | The data TRMNL polls (written by the script; do not edit by hand) |
 | `docs/index.html` | A small status page for the Pages site (written by the script) |
-| `requirements.txt` | Python package the script needs (Pillow) |
+| `requirements.txt` | Python packages the script needs (Pillow, Segno) |
 
 ## Weekly run
 
@@ -70,13 +113,38 @@ first**: it defines the template that every view tab calls.
 | Half V | `markup-half-vertical.liquid` |
 | Quadrant | `markup-quadrant.liquid` |
 
+Paste this into the **Form Fields** editor (YAML). It keeps the existing
+`author_bio` field and adds the `layout` select field:
+
+```yaml
+- keyname: about
+  name: About This Plugin
+  category: games
+  field_type: author_bio
+  description: "Top 10 climbers on BoardGameGeek each week, taken from the weekly BGG Climbers by Rank geeklist. Each row shows the rank, the game name, the average rating and the move (↑ climb, ↓ drop). The Full view shows a QR code that opens the week's full geeklist on BoardGameGeek. Choose 5 games with covers, 10 games with small covers, or 10 games text only. Data updates every week by itself; no API key is needed."
+  github_url: https://github.com/darrenhinderer/bgg-climbers
+  email_address: darren.hinderer@gmail.com
+- keyname: layout
+  name: Layout
+  field_type: select
+  description: "How many games to show and whether to show covers"
+  options:
+  - "5 games with covers: covers"
+  - "10 games, compact: compact"
+  - "10 games, text only: text"
+  default: covers
+```
+
+Upload `assets/icon.png` (or `assets/icon.svg`) as the plugin icon on the TRMNL
+edit page.
+
 TRMNL puts the Shared tab in front of every view tab before it renders. The
 Shared file defines `{% template main %}` with the layout, the item loops and
 the title bar; a view tab only calls `{% render "main", ... %}` and passes
-`trmnl`, `games`, `week`, the view name and the item counts (`totalCount`,
-`ogCount`, `lgCount`, `lgPortraitCount`). The counts hide items per device width
-with `forloop.index`. The template gets its data as parameters; it uses no
-globals. It reads the top-level `games` and `week` variables that the TRMNL
+`trmnl`, `games`, `week`, `qr`, `qr_lg`, the layout field value
+(`trmnl.plugin_settings.custom_fields_values.layout`), the view name and the
+item counts. The template gets its data as parameters; it uses no globals. It
+reads the top-level `games`, `week`, `qr` and `qr_lg` variables that the TRMNL
 renderer gives every tab. Do not rely on `merge_variables` inside
 `{% render %}`: on the TRMNL renderer it arrives empty there.
 
