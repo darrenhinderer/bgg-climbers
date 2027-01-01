@@ -19,8 +19,9 @@
   TRMNL's renderer, data passed only as merge_variables arrives empty, so data
   is passed by name.
 
-  Data fields: week, list_id, list_name, qr, qr_lg, games (top 10; each has
-  name, full_name, description, cover). description is the short text from the
+  Data fields: week, list_id, list_name, qr, qr_lg, games (top 16; each has
+  name, full_name, description, and a cover only for ranks 1 to 5).
+  description is the short text from the
   BoardGameGeek game page. cover is a 144 x 144
   grayscale JPEG data URI, so TRMNL never fetches an image from BGG. qr and
   qr_lg are pure black and white PNG data URIs (33 modules at 3 px and 7 px)
@@ -28,10 +29,10 @@
 
   Full view: four featured games on top, each with a larger cover, regular
   weight title and short description. A compact strip below has three
-  columns: games 5 to 7 in the first column and games 8 to 10 in the second,
+  columns: games 5 to 10 in the first column and games 11 to 16 in the second,
   as title-only lists with the rank before each title, plus the QR code in the
   third column. There are no averages or moves on the screen. The top row
-  reads left to right; the strip reads down each column, ranks 5 to 10.
+  reads left to right; the strip reads down each column, ranks 5 to 16.
   The framework expects one title_bar, as a sibling after the layout.
 
   Text: titles use text--base (16 px) at regular weight, one step larger than
@@ -50,7 +51,7 @@
 {%- assign week_text = week | default: merge_variables.week -%}
 {%- assign qr_img = qr | default: merge_variables.qr -%}
 {%- assign qr_img_lg = qr_lg | default: merge_variables.qr_lg -%}
-<div class="layout layout--col layout--stretch-x gap--small">
+<div class="layout layout--col layout--stretch-x {% if view == 'full' %}gap--medium{% else %}gap--small{% endif %}">
 {%- if view == "full" %}
   <div class="grid grid--cols-4 gap--small">
     {%- for g in games_list limit: 4 %}
@@ -66,17 +67,17 @@
     {%- endfor %}
   </div>
   <div class="grid grid--cols-3 gap--small">
-    <div class="flex flex--col flex--left flex--top gap--xsmall w--full h--full w--min-0">
-      {%- for g in games_list limit: 3 offset: 4 %}
+    <div class="flex flex--col flex--left flex--top gap--xsmall lg:gap--small w--full h--full w--min-0">
+      {%- for g in games_list limit: 6 offset: 4 %}
       {%- assign game_title = g.full_name | default: g.name -%}
       {%- assign rank_number = forloop.index | plus: 4 -%}
       <span class="title text--base text--regular w--full w--min-0" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis;">{{ rank_number }}. {{ game_title | escape }}</span>
       {%- endfor %}
     </div>
-    <div class="flex flex--col flex--left flex--top gap--xsmall w--full h--full w--min-0">
-      {%- for g in games_list limit: 3 offset: 7 %}
+    <div class="flex flex--col flex--left flex--top gap--xsmall lg:gap--small w--full h--full w--min-0">
+      {%- for g in games_list limit: 6 offset: 10 %}
       {%- assign game_title = g.full_name | default: g.name -%}
-      {%- assign rank_number = forloop.index | plus: 7 -%}
+      {%- assign rank_number = forloop.index | plus: 10 -%}
       <span class="title text--base text--regular w--full w--min-0" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis;">{{ rank_number }}. {{ game_title | escape }}</span>
       {%- endfor %}
     </div>
