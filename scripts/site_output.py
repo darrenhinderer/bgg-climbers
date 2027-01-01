@@ -17,6 +17,63 @@ GEEKLIST_URL = "https://boardgamegeek.com/geeklist/"
 REPO_URL = "https://github.com/darrenhinderer/bgg-climbers"
 WEEK_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
+# Lines in a geeklist item body written by the weekly list author.
+WEIGHT_RE = re.compile(r"^Weight: (\d+(?:\.\d+)?) / 5 \(\d+ weight ratings?\)$")
+PLAYERS_RE = re.compile(r"^Players: best (.+?), suggested (.+?) \((\d+) votes?\)$")
+TIME_RE = re.compile(r"^Playing time: (\d+(?:[\u2013-]\d+)?) min$")
+RANGE = r"\d+(?:[\u2013-]\d+)?"
+
+
+def list_item_details(body: str, full_name: str) -> dict:
+    """Read weight, player counts and playing time from the list item text.
+
+    A line that is not there gives None. A line that is there but in another
+    shape raises ValueError, so a format change stops the run.
+    """
+    details = {"weight": None, "players_best": None, "players_suggested": None, "playing_time": None}
+    for raw in (body or "").splitlines():
+        line = re.sub(r"^\[b\]|\[/b\]$", "", raw.strip())
+        if line.startswith("Weight:"):
+            match = WEIGHT_RE.match(line)
+            if not match:
+                raise ValueError(f"{full_name}: cannot read the weight: {line[:80]!r}")
+            details["weight"] = float(match.group(1))
+        elif line.startswith("Players:"):
+            match = PLAYERS_RE.match(line)
+            if not match:
+                raise ValueError(f"{full_name}: cannot read the player counts: {line[:80]!r}")
+            details["players_best"] = match.group(1).strip()
+            details["players_suggested"] = match.group(2).strip()
+        elif line.startswith("Playing time:"):
+            match = TIME_RE.match(line)
+            if not match:
+                raise ValueError(f"{full_name}: cannot read the playing time: {line[:80]!r}")
+            details["playing_time"] = match.group(1) + " min"
+    return details
+
+
+def validate_item_details(game: dict, label: str) -> None:
+    """Check the weight, player counts and playing time of one weekly game."""
+    for key in ("weight", "players_best", "players_suggested", "playing_time"):
+        if key not in game:
+            raise ValueError(f"{label}: missing {key}")
+    weight = game["weight"]
+    if weight is not None and (
+        not isinstance(weight, (int, float)) or isinstance(weight, bool) or not 0 < weight <= 5
+    ):
+        raise ValueError(f"{label}: bad weight {weight!r}")
+    for key, name in (("players_best", "best player count"), ("players_suggested", "suggested player count")):
+        value = game[key]
+        if value is not None and (
+            not isinstance(value, str) or not re.fullmatch(rf"{RANGE}(?:, {RANGE})*", value)
+        ):
+            raise ValueError(f"{label}: bad {name} {value!r}")
+    playing = game["playing_time"]
+    if playing is not None and (
+        not isinstance(playing, str) or not re.fullmatch(rf"{RANGE} min", playing)
+    ):
+        raise ValueError(f"{label}: bad playing time {playing!r}")
+
 
 def serialize(payload: dict) -> bytes:
     return (json.dumps(payload, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
@@ -53,6 +110,28 @@ def move_html(move: str) -> str:
     return f'<span class="move {direction}">{html.escape(move)}</span>'
 
 
+def details_html(game: dict) -> str:
+    """Return the weight, player counts and playing time line for one game."""
+    parts = []
+    weight = game.get("weight")
+    if weight is not None:
+        parts.append(f"Weight {weight:.2f}/5")
+    best = game.get("players_best")
+    suggested = game.get("players_suggested")
+    if best and suggested:
+        parts.append(f"Players {suggested}, best {best}")
+    elif best:
+        parts.append(f"Players: best {best}")
+    elif suggested:
+        parts.append(f"Players {suggested}")
+    playing = game.get("playing_time")
+    if playing:
+        parts.append(playing)
+    if not parts:
+        return ""
+    return f'<span class="details">{html.escape(" \u00b7 ".join(parts))}</span>'
+
+
 def render_page(week: str, list_name: str, list_id: str, games: list[dict], archive: list[str], is_home: bool) -> str:
     """Build one static weekly list page, made for phones first."""
     rows = []
@@ -68,6 +147,7 @@ def render_page(week: str, list_name: str, list_id: str, games: list[dict], arch
             f"<span class=\"avg\">Avg {html.escape(game['avg'])}</span>"
             f"{move_html(game['move'])}"
             "</span>"
+            f"{details_html(game)}"
             "</span>"
             "</a>"
             "</li>"
@@ -191,6 +271,14 @@ def render_page(week: str, list_name: str, list_id: str, games: list[dict], arch
       font-variant-numeric: tabular-nums;
     }}
     .avg {{ margin-right: 10px; }}
+    .details {{
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      line-height: 1.3;
+      font-variant-numeric: tabular-nums;
+    }}
     .move {{ font-weight: 600; }}
     .move.up {{ color: var(--up); }}
     .move.down {{ color: var(--down); }}
@@ -234,6 +322,7 @@ def render_page(week: str, list_name: str, list_id: str, games: list[dict], arch
       .cover {{ width: 9rem; }}
       .title {{ font-size: 1.08rem; }}
       .meta {{ font-size: 0.9rem; }}
+      .details {{ font-size: 0.84rem; }}
     }}
   </style>
 </head>
@@ -274,7 +363,10 @@ def write_site(out_dir: Path, week: str, list_id: str, list_name: str, games: li
             "bgg_url": game["bgg_url"],
             "cover_url": game.get("art_url") or game["cover_url"],
         }
-        for key in ("year", "bgg_rank", "prev_bgg_rank", "geek_rating", "ratings", "new_ratings", "avg_change"):
+        for key in (
+            "year", "bgg_rank", "prev_bgg_rank", "geek_rating", "ratings", "new_ratings", "avg_change",
+            "weight", "players_best", "players_suggested", "playing_time",
+        ):
             if key in game:
                 item[key] = game[key]
         full_games.append(item)
