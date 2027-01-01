@@ -566,9 +566,6 @@ def validate(payload: dict) -> None:
 
     seen = set()
     for index, game in enumerate(games, start=1):
-        if game.get("rank") != index:
-            raise UpdateError(f"game {index}: rank is {game.get('rank')!r}")
-
         name = game.get("name", "")
         if not isinstance(name, str) or not 1 <= len(name) <= NAME_CHARS_FOR_TWO_LINES:
             raise UpdateError(f"game {index}: name {name!r} does not fit two lines")
@@ -577,12 +574,6 @@ def validate(payload: dict) -> None:
         if name in seen:
             raise UpdateError(f"game {index}: duplicate game {name!r}")
         seen.add(name)
-
-        if not isinstance(game.get("avg"), str) or not AVG_RE.match(game["avg"]):
-            raise UpdateError(f"game {index}: bad average {game.get('avg')!r}")
-        move = game.get("move")
-        if not isinstance(move, str) or not MOVE_RE.match(move):
-            raise UpdateError(f"game {index}: bad move text {move!r}, expected '\u2191 N' or '\u2193 N'")
 
         cover = game.get("cover", "")
         if not isinstance(cover, str) or not cover.startswith("data:image/jpeg;base64,"):
@@ -704,15 +695,12 @@ def main(argv: list[str] | None = None) -> int:
         validate_full_list(week, all_games)
         top_games = all_games[:TOP_N]
         games = [
-            {key: game[key] for key in ("rank", "name", "full_name", "avg", "move", "bgg_url", "description")}
+            {key: game[key] for key in ("name", "full_name", "description")}
             for game in top_games
         ]
         print(f"List: {name} (geeklist {list_id}, {len(all_games)} games)")
         for game in games:
-            print(
-                f"  #{game['rank']} {game['name']} | avg {game['avg']} | "
-                f"{game['move']} | full name: {game['full_name']}"
-            )
+            print(f"  {game['name']} | full name: {game['full_name']}")
 
         squares = [fetch_cover(game["cover_url"]) for game in top_games]
         qr_og = encode_qr(QR_URL, QR_OG_SCALE)
