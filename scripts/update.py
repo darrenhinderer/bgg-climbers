@@ -4,17 +4,23 @@
 What it does:
   1. Reads the "BGG Rank and Rating Climbers Index" geeklist on BoardGameGeek
      and picks the newest "BGG Climbers by Rank - Week ending YYYY-MM-DD" list.
-  2. Reads the top 5 games of that list from the BoardGameGeek JSON API.
-  3. Downloads the 5 covers and turns each one into a 144 x 144 grayscale JPEG
+  2. Reads the top 10 games of that list from the BoardGameGeek JSON API.
+  3. Downloads the 10 covers and turns each one into a 144 x 144 grayscale JPEG
      data URI. TRMNL never has to fetch an image from BGG.
-  4. Checks every value, then writes docs/data.json (read by the TRMNL plugin
+  4. Makes a black and white QR code (29 modules, whole pixels, no grey) that
+     points to the week's geeklist, at 87 px (for TRMNL OG) and 203 px (for
+     TRMNL X), and adds both as PNG data URIs.
+  5. Checks every value, then writes docs/data.json (read by the TRMNL plugin
      with the Polling strategy) and docs/index.html.
+
+The move text is an arrow and a number: "\u2191 825" when a game climbed that
+many places, "\u2193 3" when a game dropped.
 
 Safety: if anything fails or looks wrong, the script exits with an error and
 writes nothing. The previous docs/data.json stays in place, so TRMNL keeps
 showing the previous screen.
 
-Needs only the Python standard library and Pillow.
+Needs the Python standard library, Pillow and Segno.
 """
 
 from __future__ import annotations
@@ -33,6 +39,7 @@ import urllib.request
 from datetime import date
 from pathlib import Path
 
+import segno
 from PIL import Image, ImageOps
 
 REPO_DIR = Path(__file__).resolve().parent.parent
@@ -48,21 +55,30 @@ USER_AGENT = (
     "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 )
 
-# Screen rules (same as the approved screen).
-TOP_N = 5
-MOVE_UP_FROM = 10                 # climb of 10+ places shows "up N", else "#a to #b"
-NAME_CHARS_FOR_TWO_LINES = 24     # longer names are shortened to fit two lines
+# Screen rules.
+TOP_N = 10                        # the data holds the top 10 climbers (5 for the
+                                  # default layout, 10 for the dense layouts)
+NAME_CHARS_FOR_TWO_LINES = 24     # longer names are shortened to fit the screen
 IMAGE_SIZE = 144                  # px; matches w--36 h--36 in the markup
 
-# Payload rules. TRMNL Polling allows up to 100 KB of data per URL.
-COVER_QUALITIES = (75, 65, 55)    # lower the JPEG quality if the payload is too big
+# Payload rules. TRMNL Polling accepts under 100 KB of data per URL; keep a
+# margin so the file stays valid when TRMNL adds its envelope.
+COVER_QUALITIES = (75, 65, 55, 45)  # lower the JPEG quality if the payload is too big
 MAX_PAYLOAD_BYTES = 90 * 1024
+
+# QR code: points to the week's geeklist. 29 modules at whole-pixel scales:
+# 87 px for TRMNL OG (800 x 480) and 203 px for TRMNL X (shown at 113 CSS px,
+# which is 203.4 device pixels on the 1.8x panel).
+QR_ERROR = "l"
+QR_OG_SCALE = 3
+QR_X_SCALE = 7
+GEEKLIST_URL = "https://boardgamegeek.com/geeklist/"
 
 LIST_NAME_RE = re.compile(r"^BGG Climbers by Rank - Week ending (\d{4}-\d{2}-\d{2})$")
 WEEK_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-MOVE_RE = re.compile(r"^(up \d+|#\d+ to #\d+)$")
+MOVE_RE = re.compile(r"^(\u2191|\u2193) [1-9]\d*$")
 AVG_RE = re.compile(r"^\d{1,2}\.\d$")
-CLIMB_RE = re.compile(r"Climbed (\d+) places?: #(\d+) (?:\u2192|->) #(\d+)")
+CLIMB_RE = re.compile(r"(Climbed|Dropped) (\d+) places?: #(\d+) (?:\u2192|->) #(\d+)")
 
 
 class UpdateError(Exception):
@@ -174,17 +190,26 @@ def read_list_meta(list_id: str) -> tuple[str, str]:
 
 
 def move_text(body: str, full_name: str) -> str:
-    """Read "Climbed N places: #before -> #after" and return the screen text."""
+    """Read "Climbed/Dropped N places: #before \u2192 #after" and return the screen text.
+
+    A climb shows "\u2191 N" (up N places); a drop shows "\u2193 N" (down N places).
+    """
     first_line = body.split("\n", 1)[0].strip()
     match = CLIMB_RE.search(first_line)
     if not match:
         raise UpdateError(
             f"{full_name}: cannot read the climb from the list item text: {first_line[:80]!r}"
         )
-    climb, before, after = (int(group) for group in match.groups())
-    if climb < 1 or before - after != climb:
-        raise UpdateError(f"{full_name}: climb text does not add up: {first_line[:80]!r}")
-    return f"up {climb}" if climb >= MOVE_UP_FROM else f"#{before} to #{after}"
+    direction, count, before, after = match.group(1), int(match.group(2)), int(match.group(3)), int(match.group(4))
+    if count < 1:
+        raise UpdateError(f"{full_name}: move count is zero: {first_line[:80]!r}")
+    if direction == "Climbed":
+        if before - after != count:
+            raise UpdateError(f"{full_name}: climb text does not add up: {first_line[:80]!r}")
+        return f"\u2191 {count}"
+    if after - before != count:
+        raise UpdateError(f"{full_name}: drop text does not add up: {first_line[:80]!r}")
+    return f"\u2193 {count}"
 
 
 def cover_url_of(entry: dict, full_name: str) -> str:
@@ -198,6 +223,7 @@ def cover_url_of(entry: dict, full_name: str) -> str:
         linked.get("src@2x"),
         square.get("src@2x"),
         square.get("src"),
+        square.get("src@2x"),
     ):
         if isinstance(candidate, str) and candidate.startswith(ALLOWED_IMAGE_HOST):
             return candidate
@@ -303,6 +329,61 @@ def encode_cover(square: Image.Image, quality: int) -> str:
 
 
 # --------------------------------------------------------------------------
+# QR code
+# --------------------------------------------------------------------------
+
+def qr_matrix(url: str) -> list[list[bool]]:
+    """Return the QR modules for url as rows of True (dark) and False (light)."""
+    qr = segno.make(url, error=QR_ERROR, micro=False)
+    return [[bool(cell) for cell in row] for row in qr.matrix]
+
+
+def encode_qr(url: str, scale: int) -> str:
+    """Return a pure black and white PNG data URI with whole-pixel modules."""
+    qr = segno.make(url, error=QR_ERROR, micro=False)
+    out = io.BytesIO()
+    qr.save(out, kind="png", scale=scale, border=0, dark="#000000", light="#ffffff")
+    return "data:image/png;base64," + base64.b64encode(out.getvalue()).decode("ascii")
+
+
+def validate_qr(label: str, uri: str, scale: int, url: str) -> None:
+    """Check that the QR data URI is a pure 1-bit PNG that encodes url."""
+    if not isinstance(uri, str) or not uri.startswith("data:image/png;base64,"):
+        raise UpdateError(f"{label}: QR is not a PNG data URI")
+    try:
+        raw = base64.b64decode(uri.split(",", 1)[1], validate=True)
+    except Exception as exc:
+        raise UpdateError(f"{label}: QR data is not valid base64") from exc
+    matrix = qr_matrix(url)
+    modules = len(matrix)
+    expected = modules * scale
+    try:
+        with Image.open(io.BytesIO(raw)) as img:
+            if img.mode not in ("1", "L"):
+                raise UpdateError(f"{label}: QR PNG mode is {img.mode}, expected 1-bit")
+            if img.size != (expected, expected):
+                raise UpdateError(
+                    f"{label}: QR is {img.size}, expected {expected}x{expected} ({modules} modules at {scale} px)"
+                )
+            grey = img.convert("L")
+            values = set(grey.tobytes())
+            if not values <= {0, 255}:
+                raise UpdateError(f"{label}: QR has grey values: {sorted(values)[:5]}")
+            px = grey.load()
+            for row in range(modules):
+                for col in range(modules):
+                    want = 0 if matrix[row][col] else 255
+                    for dy in range(scale):
+                        for dx in range(scale):
+                            if px[col * scale + dx, row * scale + dy] != want:
+                                raise UpdateError(f"{label}: QR pixels do not match the code")
+    except UpdateError:
+        raise
+    except Exception as exc:
+        raise UpdateError(f"{label}: QR PNG cannot be read: {exc}") from exc
+
+
+# --------------------------------------------------------------------------
 # Payload check and output
 # --------------------------------------------------------------------------
 
@@ -315,6 +396,15 @@ def validate(payload: dict) -> None:
         date.fromisoformat(week)
     except ValueError as exc:
         raise UpdateError(f"bad week date: {week!r}") from exc
+
+    list_id = payload.get("list_id", "")
+    if not isinstance(list_id, str) or not list_id.isdigit():
+        raise UpdateError(f"bad list_id: {list_id!r}")
+    list_url = GEEKLIST_URL + list_id
+    if not isinstance(payload.get("list_name"), str) or not payload["list_name"].strip():
+        raise UpdateError("missing list_name")
+    validate_qr("qr", payload.get("qr"), QR_OG_SCALE, list_url)
+    validate_qr("qr_lg", payload.get("qr_lg"), QR_X_SCALE, list_url)
 
     games = payload.get("games")
     if not isinstance(games, list) or len(games) != TOP_N:
@@ -339,16 +429,7 @@ def validate(payload: dict) -> None:
             raise UpdateError(f"game {index}: bad average {game.get('avg')!r}")
         move = game.get("move")
         if not isinstance(move, str) or not MOVE_RE.match(move):
-            raise UpdateError(f"game {index}: bad move text {move!r}")
-        if move.startswith("up "):
-            if int(move.split()[1]) < MOVE_UP_FROM:
-                raise UpdateError(
-                    f"game {index}: a climb under {MOVE_UP_FROM} must show '#a to #b', got {move!r}"
-                )
-        else:
-            before, after = (int(part) for part in re.findall(r"#(\d+)", move))
-            if not 0 < before - after < MOVE_UP_FROM:
-                raise UpdateError(f"game {index}: move {move!r} does not fit the rule")
+            raise UpdateError(f"game {index}: bad move text {move!r}, expected '\u2191 N' or '\u2193 N'")
 
         cover = game.get("cover", "")
         if not isinstance(cover, str) or not cover.startswith("data:image/jpeg;base64,"):
@@ -490,6 +571,10 @@ def main(argv: list[str] | None = None) -> int:
             )
 
         squares = [fetch_cover(game.pop("cover_url")) for game in games]
+        list_url = GEEKLIST_URL + list_id
+        qr_og = encode_qr(list_url, QR_OG_SCALE)
+        qr_x = encode_qr(list_url, QR_X_SCALE)
+        print(f"QR code URL: {list_url} ({len(qr_matrix(list_url))} modules, {QR_OG_SCALE} px and {QR_X_SCALE} px modules)")
 
         payload = None
         data = None
@@ -498,6 +583,8 @@ def main(argv: list[str] | None = None) -> int:
                 "week": week,
                 "list_id": list_id,
                 "list_name": name,
+                "qr": qr_og,
+                "qr_lg": qr_x,
                 "games": [
                     dict(game, cover=encode_cover(square, quality))
                     for game, square in zip(games, squares)
