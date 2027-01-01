@@ -1,4 +1,4 @@
-"""Static Pages site output for the BGG Climbers TRMNL plugin.
+"""Static Pages site output for the Trending board games TRMNL plugin.
 
 Builds the weekly list page, the home page and the per-week JSON that the
 script in update.py writes under docs/.
@@ -15,9 +15,9 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-SITE_BASE = "https://darrenhinderer.github.io/bgg-climbers/"
+SITE_BASE = "https://darrenhinderer.github.io/trending-board-games/"
 GEEKLIST_URL = "https://boardgamegeek.com/geeklist/"
-REPO_URL = "https://github.com/darrenhinderer/bgg-climbers"
+REPO_URL = "https://github.com/darrenhinderer/trending-board-games"
 WEEK_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 # Lines in a geeklist item body written by the weekly list author.
@@ -62,7 +62,7 @@ def list_item_details(body: str, full_name: str) -> dict:
 
 
 def validate_item_details(game: dict, label: str) -> None:
-    """Check the weight, player counts and playing time of one weekly game."""
+    """Check the weight, player counts, playing time and description of one weekly game."""
     for key in ("weight", "players_best", "players_suggested", "playing_time"):
         if key not in game:
             raise ValueError(f"{label}: missing {key}")
@@ -82,6 +82,14 @@ def validate_item_details(game: dict, label: str) -> None:
         not isinstance(playing, str) or not re.fullmatch(rf"{RANGE} min", playing)
     ):
         raise ValueError(f"{label}: bad playing time {playing!r}")
+    if "description" not in game:
+        raise ValueError(f"{label}: missing description")
+    desc = game["description"]
+    if desc is not None and (
+        not isinstance(desc, str) or not desc.strip() or len(desc) > DESCRIPTION_MAX
+        or "<" in desc or ">" in desc
+    ):
+        raise ValueError(f"{label}: bad description {desc!r}")
 
 
 def validate_description(game: dict, label: str) -> None:
@@ -144,6 +152,17 @@ def read_description(game_id: str, full_name: str) -> str | None:
     data = _get_json(f"/api/geekitems?objectid={game_id}&objecttype=thing")
     time.sleep(0.15)
     return item_description(data, full_name, game_id)
+
+
+def add_descriptions(games: list[dict]) -> None:
+    """Add and check the short BGG description for every weekly game."""
+    for game in games:
+        game_id = str(game.get("bgg_url", "")).rsplit("/", 1)[-1]
+        full_name = game.get("full_name") or ""
+        if not game_id.isdigit():
+            raise ValueError(f"{full_name or 'game'}: bad BGG link {game.get('bgg_url')!r}")
+        game["description"] = read_description(game_id, full_name)
+        validate_description(game, f"full list game {game.get('rank')}")
 
 
 def description_html(game: dict) -> str:
@@ -444,13 +463,9 @@ def write_site(out_dir: Path, week: str, list_id: str, list_name: str, games: li
     """Write the full weekly list JSON and page, and the home page for this week."""
     full_games = []
     for game in games:
-        game_id = str(game.get("bgg_url", "")).rsplit("/", 1)[-1]
-        full_name = game.get("full_name") or ""
-        if not game_id.isdigit():
-            raise ValueError(f"{full_name or 'game'}: bad BGG link {game.get('bgg_url')!r}")
         item = {
             "rank": game["rank"],
-            "name": full_name,
+            "name": game["full_name"],
             "avg": game["avg"],
             "move": game["move"],
             "bgg_url": game["bgg_url"],
@@ -458,12 +473,10 @@ def write_site(out_dir: Path, week: str, list_id: str, list_name: str, games: li
         }
         for key in (
             "year", "bgg_rank", "prev_bgg_rank", "geek_rating", "ratings", "new_ratings", "avg_change",
-            "weight", "players_best", "players_suggested", "playing_time",
+            "weight", "players_best", "players_suggested", "playing_time", "description",
         ):
             if key in game:
                 item[key] = game[key]
-        item["description"] = read_description(game_id, full_name)
-        validate_description(item, f"full list game {game['rank']}")
         full_games.append(item)
     week_dir = out_dir / "w" / week
     week_dir.mkdir(parents=True, exist_ok=True)
@@ -494,5 +507,3 @@ def write_site(out_dir: Path, week: str, list_id: str, list_name: str, games: li
         out_dir / "index.html",
         render_page(week, list_name, list_id, full_games, older, is_home=True).encode("utf-8"),
     )
-
-
