@@ -4,16 +4,13 @@
 What it does:
   1. Reads the "BGG Rank and Rating Climbers Index" geeklist on BoardGameGeek
      and picks the newest "BGG Climbers by Rank - Week ending YYYY-MM-DD" list.
-  2. Reads every game of that list. Ranking and rating details come from the
-     structured daily CSV files in github.com/beefsack/bgg-ranking-historicals
-     (the source the weekly geeklist is built from), with the BoardGameGeek
-     geeklist items as a fallback. The top 10 go to the screen.
-  3. Downloads the 10 covers and turns each one into a 144 x 144 grayscale JPEG
-     data URI. TRMNL never has to fetch an image from BGG.
-  4. Makes a black and white QR code (29 modules, whole pixels, no grey) that
-     points to the BGG Climbers site (https://darrenhinderer.github.io/bgg-climbers/),
-     at 87 px (for TRMNL OG) and 203 px (for TRMNL X), and adds both as PNG
-     data URIs.
+  2. Reads every game of that list. Ranking details come from the daily CSV
+     files in github.com/beefsack/bgg-ranking-historicals, with the geeklist
+     items as a fallback. The top 10 go to the screen.
+  3. Turns the 10 covers into 144 x 144 grayscale JPEG data URIs, so TRMNL
+     never fetches an image from BGG.
+  4. Makes pure black and white QR codes (87 px for TRMNL OG, 203 px for
+     TRMNL X) that point to the BGG Climbers site, as PNG data URIs.
   5. Checks every value, then writes:
        docs/data.json                         the top 10, read by TRMNL
        docs/w/<week>/data.json                the full weekly list as JSON (with cover links)
@@ -54,9 +51,11 @@ from site_output import (
     REPO_URL,
     SITE_BASE,
     WEEK_RE,
+    list_item_details,
     read_existing_week,
     render_page,
     serialize,
+    validate_item_details,
     write_atomic,
     write_if_changed,
     write_site,
@@ -364,6 +363,7 @@ def read_games_from_entries(list_id: str, entries: list[dict]) -> list[dict]:
                 "bgg_url": GAME_URL + game_id,
                 "cover_url": cover_url_of(entry, full_name),
                 "art_url": art_url_of(entry, full_name),
+                **list_item_details(entry.get("body") or "", full_name),
             }
         )
     return games
@@ -628,6 +628,7 @@ def validate_full_list(week: str, games: list[dict]) -> None:
         cover = game.get("cover_url", "")
         if not isinstance(cover, str) or not cover.startswith(ALLOWED_IMAGE_HOST):
             raise UpdateError(f"full list game {index}: bad cover URL {cover!r}")
+        validate_item_details(game, f"full list game {index}")
 
 
 # --------------------------------------------------------------------------
@@ -690,6 +691,7 @@ def main(argv: list[str] | None = None) -> int:
                 entry = entry_by_id[game["id"]]
                 game["cover_url"] = cover_url_of(entry, game["full_name"])
                 game["art_url"] = art_url_of(entry, game["full_name"])
+                game.update(list_item_details(entry.get("body") or "", game["full_name"]))
             print(
                 f"Data source: beefsack/bgg-ranking-historicals "
                 f"({(date.fromisoformat(week) + timedelta(days=1)).isoformat()} and "
@@ -753,7 +755,7 @@ def main(argv: list[str] | None = None) -> int:
             f"{out_path.parent / 'w' / week} ({len(all_games)} games), and {out_path.parent / 'index.html'}."
         )
         return 0
-    except UpdateError as exc:
+    except (UpdateError, ValueError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         print(
             "Nothing was changed. The previous data.json (and the previous screen) stays in place.",
