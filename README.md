@@ -81,8 +81,8 @@ about 42 KB with 5 covers at quality 75.
 
 | View | What it shows |
 | --- | --- |
-| Full | Four featured games across the top with larger covers, title and short description. A compact strip below, set off by a larger gap, has three columns: games 5 to 10 and games 11 to 16 as title-only lists with the rank before each title, plus the QR code in the third column. |
-| Half H | Games 1 to 5 in one row with cover and title. |
+| Full | Four featured games across the top with larger covers, title and short description. A compact strip below, set off by a larger gap, is a flex row with a 12 px gap: games 5 to 10 and games 11 to 16 as title-only lists with the rank before each title, plus the QR code in the right column, bottom aligned in the strip. |
+| Half H | Games 1 to 5 in one row with cover and title. On TRMNL X portrait each game also shows its short description. |
 | Half V | Games 1 to 5 in rows with cover, title and short description. |
 | Quadrant | Games 1 to 5 in rows with small cover and title. |
 
@@ -92,9 +92,22 @@ Quadrant. On the Full view the compact strip prints ranks 5 to 16 before the
 titles; those numbers come from the list order, not from a `rank` field in
 `docs/data.json`. The title bar says **Trending Board Games**. The Full view
 keeps the 4-column Trending TV rhythm on top and adds the compact strip to
-show more games. Titles use the
+show more games. On TRMNL X only (through `lg:`, `lg:portrait:` and
+`lg:landscape:` classes, so TRMNL OG is unchanged), the Full top grid drops to
+two columns in portrait (`lg:portrait:grid--cols-2`), the top covers grow to
+60 (`lg:w--60 lg:h--60`), the featured titles use `lg:text--large` (21 px;
+the framework stylesheet lets `text--base` win over `lg:title--base`, so
+`lg:text--large` is used instead), the featured descriptions use
+`description--large` (16 px), and the two strip lists get `lg:landscape:gap--medium`.
+On Half H in TRMNL X portrait only, each game shows its short description
+(`description--large`, 12 words, hidden on OG and X landscape) and the title
+clamp opens to `data-clamp-lg="3"` on X landscape and
+`data-clamp-lg-portrait="5"` on X portrait. On TRMNL X, Half V covers grow to
+28 in landscape and 32 in portrait, and Quadrant covers grow to 14 in
+landscape and 16 in portrait. Titles use the
 regular weight title style (`title text--base text--regular`): 16 px on
-TRMNL OG and TRMNL X. Descriptions use
+TRMNL OG and TRMNL X (21 px for the featured Full titles on TRMNL X).
+Descriptions use
 `description text--small text--regular`, also regular weight (font weight 400):
 12 px on TRMNL OG and 13 px on TRMNL X. The framework's high-density small size
 (`--font-small-font-size`) is 13 px on TRMNL X; it has no 12 px text role on
@@ -108,11 +121,11 @@ stay on one line (`data-clamp="1"`), so each row keeps a fixed height. The
 Clamp engine cuts at the line limit with an ellipsis and keeps the original
 title in `data-clamp-original`. Short titles stay on one line. Descriptions are cut at
 word boundaries with a real ellipsis character (`…`): Full descriptions use up
-to 12 words on TRMNL OG and 20 words on TRMNL X, and Half V descriptions use up
-to 11 words. The markup uses no inline styles, no `<style>` block and no bold
+to 12 words on TRMNL OG and 20 words on TRMNL X, Half H descriptions on TRMNL X
+portrait use up to 12 words, and Half V descriptions use up to 11 words. The markup uses no inline styles, no `<style>` block and no bold
 class. The QR code shows in the
-Full view only: 96 px on TRMNL OG and 230 px on TRMNL X, in the third column
-of the compact strip. Each rendered view has one `layout` and one `title_bar`
+Full view only: 96 px on TRMNL OG and 230 px on TRMNL X, in the right column
+of the compact strip, at the bottom so it sits level with the last game row. Each rendered view has one `layout` and one `title_bar`
 that follows it. On Half V and Quadrant the title bar shows the brand and the
 week date only, so both fit in the narrow view.
 
@@ -184,7 +197,7 @@ field is no longer used; remove it if it is still in the plugin settings.
   name: About This Plugin
   category: games
   field_type: author_bio
-  description: "Trending board games on BoardGameGeek each week, taken from BoardGameGeek's weekly ranking movers list. See which games are climbing the rankings, and by how much, without opening a browser. Each game shows its title and short description, and the top games also show a cover. The Full view adds a QR code that opens the full weekly list on the <a href=\"https://darrenhinderer.github.io/trending-board-games/\" class=\"underline\">weekly list site</a>, where every game has cover art, a rating, player counts and playing time. Half horizontal, Half vertical and Quadrant views show the leading games with covers for smaller screens and mashups, so the recipe fits next to other plugins. Data updates every week by itself; no API key or setup is needed. The data comes from BoardGameGeek and the weekly BGG Climbers by Rank lists. Built by Darren Hinderer. Source code is on <a href=\"https://github.com/darrenhinderer/trending-board-games/\" class=\"underline\">GitHub</a>; email Darren with questions or issue reports. Meeple icon by <a href=\"https://game-icons.net/1x1/delapouite/meeple.html\" class=\"underline\">Delapouite on game-icons.net</a>, licensed <a href=\"https://creativecommons.org/licenses/by/3.0/\" class=\"underline\">CC BY 3.0</a>."
+  description: "Trending board games on BoardGameGeek each week, taken from BoardGameGeek's weekly ranking movers list. See which games are climbing the rankings without opening a browser. The Full view shows the leading games with covers and short descriptions, then more games as a title-only list and a QR code that opens the full weekly list on the <a href=\"https://darrenhinderer.github.io/trending-board-games/\" class=\"underline\">weekly list site</a>, where every game has cover art, a rating, player counts and playing time. Half horizontal, Half vertical and Quadrant views show the leading games with covers for smaller screens and mashups, so the recipe fits next to other plugins. Data updates every week by itself; no API key or setup is needed. The data comes from BoardGameGeek and the weekly BGG Climbers by Rank lists. Built by Darren Hinderer. Source code is on <a href=\"https://github.com/darrenhinderer/trending-board-games/\" class=\"underline\">GitHub</a>; email Darren with questions or issue reports. Meeple icon by <a href=\"https://game-icons.net/1x1/delapouite/meeple.html\" class=\"underline\">Delapouite on game-icons.net</a>, licensed <a href=\"https://creativecommons.org/licenses/by/3.0/\" class=\"underline\">CC BY 3.0</a>."
   github_url: https://github.com/darrenhinderer/trending-board-games
   email_address: darren.hinderer@gmail.com
 ```
@@ -209,7 +222,9 @@ to others in a mashup. Each rendered view has one `layout` and one `title_bar`
 that follows it, as the TRMNL framework requires. The markup uses framework
 classes, with no custom fonts, no inline styles and no `<style>` block. The
 title spans use the framework Clamp engine: `data-clamp="2"` for the featured
-and other-view titles, and `data-clamp="1"` for the 12 Full strip titles.
+and other-view titles (Half H adds `data-clamp-lg="3"` and
+`data-clamp-lg-portrait="5"` for TRMNL X), and `data-clamp="1"` for the 12 Full
+strip titles.
 
 ## Troubleshooting
 
