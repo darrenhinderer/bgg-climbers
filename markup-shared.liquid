@@ -40,10 +40,11 @@
   TRMNL X because the framework high-density small size is 13 px; also
   regular weight). Each title shows
   full_name from data.json (name is the fallback when full_name is empty).
-  Titles wrap to at most two lines with the framework Clamp engine
-  (data-clamp="2"): it cuts at the line limit with an ellipsis and keeps the
-  full title in data-clamp-original. Short titles stay on one line; only a
-  title that still does not fit gets the ellipsis at the end of the second line.
+  Featured titles and the titles on the other views wrap to at most two lines
+  with the framework Clamp engine (data-clamp="2"): it cuts at the line limit
+  with an ellipsis and keeps the full title in data-clamp-original. The 12
+  additional titles in the Full strip stay on one line (data-clamp="1"), so
+  each row keeps a fixed height. Short titles stay on one line.
   The markup uses no inline styles and no style block. Descriptions use word
   truncation with a real "…"; text--regular keeps both weights at 400.
 {%- endcomment -%}
@@ -72,14 +73,14 @@
       {%- for g in games_list limit: 6 offset: 4 %}
       {%- assign game_title = g.full_name | default: g.name -%}
       {%- assign rank_number = forloop.index | plus: 4 -%}
-      <span class="title text--base text--regular w--full w--min-0" data-clamp="2">{{ rank_number }}. {{ game_title | escape }}</span>
+      <span class="title text--base text--regular w--full w--min-0" data-clamp="1">{{ rank_number }}. {{ game_title | escape }}</span>
       {%- endfor %}
     </div>
     <div class="flex flex--col flex--left flex--top gap--xsmall lg:gap--small w--full h--full w--min-0">
       {%- for g in games_list limit: 6 offset: 10 %}
       {%- assign game_title = g.full_name | default: g.name -%}
       {%- assign rank_number = forloop.index | plus: 10 -%}
-      <span class="title text--base text--regular w--full w--min-0" data-clamp="2">{{ rank_number }}. {{ game_title | escape }}</span>
+      <span class="title text--base text--regular w--full w--min-0" data-clamp="1">{{ rank_number }}. {{ game_title | escape }}</span>
       {%- endfor %}
     </div>
     <div class="flex flex--col flex--center-x flex--top gap--xsmall w--full h--full w--min-0">
