@@ -101,15 +101,15 @@ TRMNL OG and TRMNL X. Descriptions use
 that screen. `text--regular` keeps both at weight 400, and the title stays one
 native size step larger than the description on every view. Titles show
 `full_name` from `docs/data.json` (`name` is the fallback when `full_name` is
-empty) and wrap to at most two lines with a real CSS ellipsis
-(`display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
-overflow: hidden; text-overflow: ellipsis` on the title span). Short titles stay
-on one line. Only a title that still does not fit gets `…` at the end of the
-second line. The framework has no ellipsis utility class, so those properties
-are the only inline CSS. Descriptions are cut at word boundaries
-with a real ellipsis character (`…`): Full descriptions use up to 12 words on
-TRMNL OG and 20 words on TRMNL X, and Half V descriptions use up to 11 words.
-The markup uses no `data-clamp` and no bold class. The QR code shows in the
+empty) and wrap to at most two lines with the framework Clamp engine
+(`data-clamp="2"` on the title span). The Clamp engine cuts at the line limit
+with an ellipsis and keeps the original title in `data-clamp-original`. Short
+titles stay on one line. Only a title that still does not fit gets the
+ellipsis at the end of the second line. Descriptions are cut at
+word boundaries with a real ellipsis character (`…`): Full descriptions use up
+to 12 words on TRMNL OG and 20 words on TRMNL X, and Half V descriptions use up
+to 11 words. The markup uses no inline styles, no `<style>` block and no bold
+class. The QR code shows in the
 Full view only: 96 px on TRMNL OG and 230 px on TRMNL X, in the third column
 of the compact strip. Each rendered view has one `layout` and one `title_bar`
 that follows it. On Half V and Quadrant the title bar shows the brand and the
@@ -124,7 +124,7 @@ week date only, so both fit in the narrow view.
 | `markup-half-horizontal.liquid` | Markup for the Half H tab: thin render call |
 | `markup-half-vertical.liquid` | Markup for the Half V tab: thin render call |
 | `markup-quadrant.liquid` | Markup for the Quadrant tab: thin render call |
-| `assets/icon.svg` | Plugin icon: plain board game meeple silhouette, black on transparent, 512 x 512 |
+| `assets/icon.svg` | Plugin icon: board game meeple silhouette (round head, arms out and angled slightly down with flat ends, straight-sided torso, splayed legs with flat feet and a V notch), solid black on transparent, 512 x 512 |
 | `assets/icon.png` | PNG export of the icon (512 x 512, transparent) |
 | `scripts/update.py` | Finds the newest list, reads all games, builds and checks `docs/data.json` and the site pages |
 | `scripts/site_output.py` | Builds the site pages and the per-week JSON that `scripts/update.py` writes under `docs/`; also reads and checks the weight, player counts, playing time and BGG short description |
@@ -183,10 +183,13 @@ field is no longer used; remove it if it is still in the plugin settings.
   name: About This Plugin
   category: games
   field_type: author_bio
-  description: "Top 16 trending board games on BoardGameGeek each week, taken from the weekly BGG Climbers by Rank geeklist. Each game shows its title and short description, and the top four also show a cover, with no averages. The Full view shows four featured games and a three-column strip: twelve more titles with their ranks and a QR code that opens the full weekly list on the weekly list site. Data updates every week by itself; no API key is needed."
+  description: "Trending board games on BoardGameGeek each week, taken from BoardGameGeek's weekly ranking movers list. See which games are climbing the rankings, and by how much, without opening a browser. Each game shows its title and short description, and the top games also show a cover. The Full view adds a QR code that opens the full weekly list on the <a href=\"https://darrenhinderer.github.io/trending-board-games/\" class=\"underline\">weekly list site</a>, where every game has cover art, a rating, player counts and playing time. Half horizontal, Half vertical and Quadrant views show the leading games with covers for smaller screens and mashups, so the recipe fits next to other plugins. Data updates every week by itself; no API key or setup is needed. The data comes from BoardGameGeek and the weekly BGG Climbers by Rank lists. Built by Darren Hinderer. Source code is on <a href=\"https://github.com/darrenhinderer/trending-board-games/\" class=\"underline\">GitHub</a>; email Darren with questions or issue reports."
   github_url: https://github.com/darrenhinderer/trending-board-games
   email_address: darren.hinderer@gmail.com
 ```
+
+The plugin's short **Description** field is `BoardGameGeek trending board games`
+(34 characters, under the 35-character limit).
 
 Upload `assets/icon.png` (or `assets/icon.svg`) as the plugin icon on the TRMNL
 edit page.
@@ -203,9 +206,9 @@ renderer it arrives empty there.
 A public recipe needs all four views, because people can place the recipe next
 to others in a mashup. Each rendered view has one `layout` and one `title_bar`
 that follows it, as the TRMNL framework requires. The markup uses framework
-classes, with no custom fonts. One small inline CSS rule on the title span
-gives the two-line clamp with ellipsis, because the framework has no ellipsis
-utility class.
+classes, with no custom fonts, no inline styles and no `<style>` block. The
+title spans use the framework Clamp engine (`data-clamp="2"`) for the two-line
+limit with a real ellipsis.
 
 ## Troubleshooting
 
