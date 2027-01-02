@@ -7,9 +7,13 @@ What it does:
   2. Reads every game of that list. Ranking details come from the daily CSV
      files in github.com/beefsack/bgg-ranking-historicals, with the geeklist
      items as a fallback. The top 16 go to the screen.
-  3. Turns the 5 covers for the games shown with art into 144 x 144 grayscale
-     JPEG data URIs, so TRMNL never fetches an image from BGG. The games that
-     show as titles only (ranks 6 to 16) carry no cover data.
+  3. Turns the covers for the games shown with art into grayscale JPEG data
+     URIs at the size the screen draws them, cut from BGG's original images,
+     so TRMNL never fetches an image from BGG and never scales a cover up. The
+     top covers (the count of w--full covers in the Full view) are 518 x 518 px;
+     the other covers are 350 x 350 px, or 518 x 518 px when the size budget
+     allows. The games that show as titles only (ranks 6 to 16) carry no cover
+     data.
   4. Makes pure black and white QR codes (99 px for TRMNL OG, 231 px for
      TRMNL X) that point to the Trending board games site, as PNG data URIs.
   5. Checks every value, then writes:
@@ -81,12 +85,23 @@ USER_AGENT = (
 TOP_N = 16                        # the data holds the top 16 trending board games
 COVER_N = 5                       # only the games shown with art (ranks 1 to 5) need a cover
 NAME_CHARS_FOR_TWO_LINES = 24     # longer names are shortened to fit the screen
-IMAGE_SIZE = 144                  # px; matches w--36 h--36 in the markup
+
+# Cover pixel sizes. The Full view draws its top covers with w--full: 190 px on
+# TRMNL OG, 450 px on TRMNL X landscape and 518 px on TRMNL X portrait. 518 is
+# the largest drawn size, so the high-res covers (the number of w--full covers
+# in the Full view, read from the markup) are cut to 518 x 518 px and are never
+# scaled up. The other covers (half views draw them at 346 px at most) are
+# 350 x 350 px, or 518 x 518 px when the payload budget allows.
+HIGH_RES_SIZE = 518
+LOW_RES_SIZE = 350
+MARKUP_FILE = REPO_DIR / "markup-shared.liquid"
 
 # Payload rules. TRMNL Polling accepts under 100 KB of data per URL; keep a
 # margin so the file stays valid when TRMNL adds its envelope.
-COVER_QUALITIES = (75, 65, 55, 45)  # lower the JPEG quality if the payload is too big
-MAX_PAYLOAD_BYTES = 90 * 1024
+COVER_QUALITIES = (
+    75, 65, 55, 45, 35, 30, 25, 20, 18, 16, 14, 12, 11, 10, 9, 8, 7, 6, 5
+)  # lower the JPEG quality if the payload is too big
+MAX_PAYLOAD_BYTES = 95 * 1024
 
 # QR code: points to the Trending board games site. The URL stays short enough
 # for a 33-module (version 4) code at whole-pixel scales: 99 px for TRMNL OG
@@ -461,8 +476,46 @@ def read_structured_games(week: str) -> list[dict]:
 # Covers
 # --------------------------------------------------------------------------
 
+W_FULL_IMG_RE = re.compile(r'<img\b[^>]*\bclass="[^"]*\bw--full\b')
+FEATURED_LOOP_RE = re.compile(
+    r"\{%-?\s*for g in games_list\s+limit:\s*(\d+)(.*?)\{%-?\s*endfor\s*-?%\}", re.S
+)
+
+
+def featured_cover_count(markup_path: Path = MARKUP_FILE) -> int:
+    """Return how many covers the Full view draws with w--full.
+
+    The count is read from the markup, not hardcoded: the first img with
+    w--full sits in the Full view's top grid loop. If the Full view shows more
+    or fewer featured games, the same number of covers stays high-res.
+    """
+    try:
+        text = markup_path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise UpdateError(f"cannot read the markup to count w--full covers: {exc}") from exc
+    counts = [
+        int(match.group(1))
+        for match in FEATURED_LOOP_RE.finditer(text)
+        if W_FULL_IMG_RE.search(match.group(2))
+    ]
+    if not counts:
+        raise UpdateError(
+            f"no games_list loop with a w--full cover found in {markup_path.name}"
+        )
+    if len(set(counts)) != 1:
+        raise UpdateError(
+            f"more than one w--full cover count in {markup_path.name}: {counts}"
+        )
+    count = counts[0]
+    if not 1 <= count <= COVER_N:
+        raise UpdateError(
+            f"the Full view draws {count} w--full covers, but data.json carries {COVER_N} covers"
+        )
+    return count
+
+
 def fetch_cover(url: str) -> Image.Image:
-    """Download one cover and return it as a square 144 x 144 grayscale image."""
+    """Download one cover and return the full-size grayscale image."""
     raw = http_get(url, "image/*")
     try:
         with Image.open(io.BytesIO(raw)) as img:
@@ -470,11 +523,17 @@ def fetch_cover(url: str) -> Image.Image:
             grey = img.convert("L")
             if grey.width < 40 or grey.height < 40:
                 raise UpdateError(f"cover image is too small ({grey.width} x {grey.height}): {url}")
-            return ImageOps.fit(grey, (IMAGE_SIZE, IMAGE_SIZE), method=Image.Resampling.LANCZOS)
+            return grey
     except UpdateError:
         raise
     except Exception as exc:
         raise UpdateError(f"cannot read the cover image from {url}: {exc}") from exc
+
+
+def square_cover(grey: Image.Image, target: int) -> Image.Image:
+    """Crop a grayscale cover to a square of target px; never scale it up."""
+    size = min(target, grey.width, grey.height)
+    return ImageOps.fit(grey, (size, size), method=Image.Resampling.LANCZOS)
 
 
 def encode_cover(square: Image.Image, quality: int) -> str:
@@ -542,8 +601,10 @@ def validate_qr(label: str, uri: str, scale: int, url: str) -> None:
 # Payload check and output
 # --------------------------------------------------------------------------
 
-def validate(payload: dict) -> None:
+def validate(payload: dict, cover_sizes: list[int]) -> None:
     """Refuse anything that would put a wrong or broken screen on the device."""
+    if len(cover_sizes) != COVER_N:
+        raise UpdateError(f"expected {COVER_N} cover sizes, found {len(cover_sizes)}")
     week = payload.get("week", "")
     if not isinstance(week, str) or not WEEK_RE.match(week):
         raise UpdateError(f"bad week: {week!r}")
@@ -590,12 +651,13 @@ def validate(payload: dict) -> None:
             raise UpdateError(f"game {index}: cover data is not valid base64") from exc
         if len(jpeg) < 500:
             raise UpdateError(f"game {index}: cover JPEG is suspiciously small ({len(jpeg)} bytes)")
+        expected = cover_sizes[index - 1]
         try:
             with Image.open(io.BytesIO(jpeg)) as img:
-                if img.size != (IMAGE_SIZE, IMAGE_SIZE) or img.mode != "L":
+                if img.size != (expected, expected) or img.mode != "L" or img.format != "JPEG":
                     raise UpdateError(
-                        f"game {index}: cover is {img.size} {img.mode}, "
-                        f"expected {IMAGE_SIZE}x{IMAGE_SIZE} L"
+                        f"game {index}: cover is {img.size} {img.mode} {img.format}, "
+                        f"expected {expected}x{expected} L JPEG"
                     )
         except UpdateError:
             raise
@@ -708,14 +770,44 @@ def main(argv: list[str] | None = None) -> int:
         for game in games:
             print(f"  {game['name']} | full name: {game['full_name']}")
 
-        squares = [fetch_cover(game["cover_url"]) for game in top_games[:COVER_N]]
-        qr_og = encode_qr(QR_URL, QR_OG_SCALE)
-        qr_x = encode_qr(QR_URL, QR_X_SCALE)
-        print(f"QR code URL: {QR_URL} ({len(qr_matrix(QR_URL))} modules, {QR_OG_SCALE} px and {QR_X_SCALE} px modules)")
+        high_res_n = featured_cover_count()
+        print(
+            f"Full view draws {high_res_n} w--full covers: rankings 1 to {high_res_n} "
+            f"use {HIGH_RES_SIZE} x {HIGH_RES_SIZE} px covers"
+        )
+        sources: list[Image.Image] = []
+        for index, game in enumerate(top_games[:COVER_N], start=1):
+            source_url = game.get("original_image_url") or game["cover_url"]
+            if not isinstance(source_url, str) or not source_url.startswith(ALLOWED_IMAGE_HOST):
+                raise UpdateError(f"rank {index}: bad cover source URL {source_url!r}")
+            grey = fetch_cover(source_url)
+            sources.append(grey)
+            fitted = square_cover(grey, HIGH_RES_SIZE if index <= high_res_n else LOW_RES_SIZE)
+            print(
+                f"  Cover rank {index}: source {grey.width} x {grey.height} px, "
+                f"stored {fitted.width} x {fitted.width} px"
+            )
+            if index <= high_res_n and fitted.width < HIGH_RES_SIZE:
+                print(
+                    f"  WARNING: rank {index} source is smaller than the drawn "
+                    f"{HIGH_RES_SIZE} px cover; it would be scaled up on TRMNL X portrait"
+                )
 
-        payload = None
-        data = None
-        for quality in COVER_QUALITIES:
+        square_cache: dict[tuple[int, int], Image.Image] = {}
+
+        def fitted_cover(index: int, size: int) -> Image.Image:
+            key = (index, size)
+            if key not in square_cache:
+                square_cache[key] = square_cover(sources[index], size)
+            return square_cache[key]
+
+        def build_candidate(sizes: list[int], quality: int) -> tuple[dict, bytes, list[int]]:
+            encoded = []
+            actual = []
+            for index in range(COVER_N):
+                square = fitted_cover(index, sizes[index])
+                actual.append(square.width)
+                encoded.append(encode_cover(square, quality))
             candidate = {
                 "week": week,
                 "list_id": list_id,
@@ -723,20 +815,46 @@ def main(argv: list[str] | None = None) -> int:
                 "qr": qr_og,
                 "qr_lg": qr_x,
                 "games": [
-                    dict(game, cover=encode_cover(squares[index], quality)) if index < COVER_N else dict(game)
+                    dict(game, cover=encoded[index]) if index < COVER_N else dict(game)
                     for index, game in enumerate(games)
                 ],
             }
-            validate(candidate)
-            blob = serialize(candidate)
+            validate(candidate, actual)
+            return candidate, serialize(candidate), actual
+
+        qr_og = encode_qr(QR_URL, QR_OG_SCALE)
+        qr_x = encode_qr(QR_URL, QR_X_SCALE)
+        print(f"QR code URL: {QR_URL} ({len(qr_matrix(QR_URL))} modules, {QR_OG_SCALE} px and {QR_X_SCALE} px modules)")
+
+        payload = None
+        data = None
+        chosen_sizes = None
+        for quality in COVER_QUALITIES:
+            sizes = [HIGH_RES_SIZE if i < high_res_n else LOW_RES_SIZE for i in range(COVER_N)]
+            candidate, blob, actual = build_candidate(sizes, quality)
             print(f"Cover JPEG quality {quality}: data.json would be {len(blob)} bytes")
-            if len(blob) <= MAX_PAYLOAD_BYTES:
-                payload, data = candidate, blob
-                break
-        if data is None or payload is None:
+            if len(blob) > MAX_PAYLOAD_BYTES:
+                continue
+            # Spend leftover budget on the rest: raise each remaining cover to
+            # the high-res size when the whole payload still fits.
+            for i in range(high_res_n, COVER_N):
+                if sizes[i] >= HIGH_RES_SIZE:
+                    continue
+                trial_sizes = list(sizes)
+                trial_sizes[i] = HIGH_RES_SIZE
+                trial_candidate, trial_blob, trial_actual = build_candidate(trial_sizes, quality)
+                if len(trial_blob) <= MAX_PAYLOAD_BYTES:
+                    sizes, candidate, blob, actual = trial_sizes, trial_candidate, trial_blob, trial_actual
+                    print(f"  Cover rank {i + 1} raised to {actual[i]} px (data.json {len(blob)} bytes)")
+            payload, data, chosen_sizes = candidate, blob, actual
+            break
+        if data is None or payload is None or chosen_sizes is None:
             raise UpdateError(
                 f"data.json stays over {MAX_PAYLOAD_BYTES} bytes even at the lowest cover quality"
             )
+        print(f"Chosen covers: quality {quality}, " + ", ".join(
+            f"rank {i + 1} {size} x {size} px" for i, size in enumerate(chosen_sizes)
+        ))
 
         if args.dry_run:
             print("Dry run: all checks passed. No file was written.")
