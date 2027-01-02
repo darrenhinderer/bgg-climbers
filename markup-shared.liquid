@@ -44,8 +44,8 @@
   On TRMNL X the Full top covers fill the column width in landscape (w--full:
   450 px) and are 72 (lg:portrait:w--72 lg:portrait:h--72) in portrait, the top grid
   drops to two columns in portrait, the featured titles use lg:text--large (21 px), and
-  the featured descriptions use description--large. The strip lists get a
-  medium row gap in landscape, and on X landscape the strip titles also use
+  the featured descriptions use description--large. The strip lists get an
+  extra-large row gap in landscape, and on X landscape the strip titles also use
   lg:landscape:text--large (21 px, one line each). Half H adds lg:text--large
   (21 px) to its titles on X; on X portrait it shows each game's short
   description and allows up to five title lines. Half V on X adds
@@ -91,14 +91,14 @@
     {%- endfor %}
   </div>
   <div class="flex flex--row flex--top gap--[12px] w--full">
-    <div class="flex flex--col flex--left flex--top gap--xsmall lg:gap--small lg:landscape:gap--medium w--full h--full w--min-0">
+    <div class="flex flex--col flex--left flex--top gap--xsmall lg:gap--small lg:landscape:gap--xlarge w--full h--full w--min-0">
       {%- for g in games_list limit: 4 offset: 4 %}
       {%- assign game_title = g.full_name | default: g.name -%}
       {%- assign rank_number = forloop.index | plus: 4 -%}
       <span class="title text--base text--regular lg:landscape:text--large w--full w--min-0" data-clamp="1">{{ rank_number }}. {{ game_title | escape }}</span>
       {%- endfor %}
     </div>
-    <div class="flex flex--col flex--left flex--top gap--xsmall lg:gap--small lg:landscape:gap--medium w--full h--full w--min-0">
+    <div class="flex flex--col flex--left flex--top gap--xsmall lg:gap--small lg:landscape:gap--xlarge w--full h--full w--min-0">
       {%- for g in games_list limit: 4 offset: 8 %}
       {%- assign game_title = g.full_name | default: g.name -%}
       {%- assign rank_number = forloop.index | plus: 8 -%}
