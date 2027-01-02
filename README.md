@@ -278,7 +278,7 @@ and other-view titles (Half V adds `data-clamp-lg="3"`, Half H adds
 - **QR code opens the wrong week**: the QR points to the site home page, which
   always shows the newest week. The device QR is rebuilt with each `data.json`.
 - **Plugin shows an error**: open
-  `https://darrenhinderer.github.io/trending-board-games/docs/data.json` in a
+  `https://darrenhinderer.github.io/trending-board-games/data.json` in a
   browser. It must show JSON.
 - **The Action failed**: the log names the failed step (for example "GET ...
   returned HTTP 403"). Nothing was published and the device still shows the
