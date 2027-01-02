@@ -128,7 +128,7 @@ top covers are 72 (`lg:portrait:w--72 lg:portrait:h--72`, 518 px square) in
 portrait, the featured titles use `lg:text--large` (21 px;
 the framework stylesheet lets `text--base` win over `lg:title--base`, so
 `lg:text--large` is used instead), the featured descriptions use
-`description--large` (16 px), and the two strip lists get `lg:landscape:gap--xlarge`
+`description--large` (16 px), and the two strip lists get `lg:landscape:gap--medium`
 and `lg:landscape:text--large` (21 px, one line each).
 On Half H on TRMNL X (landscape and portrait), the titles add
 `lg:text--large` (21 px). On Half H in TRMNL X portrait only, each game also
@@ -278,7 +278,7 @@ and other-view titles (Half V adds `data-clamp-lg="3"`, Half H adds
 - **QR code opens the wrong week**: the QR points to the site home page, which
   always shows the newest week. The device QR is rebuilt with each `data.json`.
 - **Plugin shows an error**: open
-  `https://darrenhinderer.github.io/trending-board-games/data.json` in a
+  `https://darrenhinderer.github.io/trending-board-games/docs/data.json` in a
   browser. It must show JSON.
 - **The Action failed**: the log names the failed step (for example "GET ...
   returned HTTP 403"). Nothing was published and the device still shows the
