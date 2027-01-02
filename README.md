@@ -81,21 +81,26 @@ about 42 KB with 5 covers at quality 75.
 
 | View | What it shows |
 | --- | --- |
-| Full | Four featured games across the top with larger covers, title and short description. A compact strip below, set off by a larger gap, is a flex row with a 12 px gap: games 5 to 10 and games 11 to 16 as title-only lists with the rank before each title, plus the QR code in the right column, bottom aligned in the strip. |
+| Full | 12 games. Four featured games across the top with bigger covers, title and short description. A compact strip below, set off by a larger gap, is a flex row with a 12 px gap: games 5 to 8 and games 9 to 12 as title-only lists with the rank before each title, plus the QR code in the right column, bottom aligned in the strip. |
 | Half H | Games 1 to 5 in one row with cover and title. On TRMNL X portrait each game also shows its short description. |
 | Half V | Games 1 to 5 in rows with cover, title and short description. |
 | Quadrant | Games 1 to 5 in rows with small cover and title. |
 
 There are no averages or moves on the screen: the list order reads left to
 right on the Full top row and Half H, and top to bottom on Half V and
-Quadrant. On the Full view the compact strip prints ranks 5 to 16 before the
+Quadrant. On the Full view the compact strip prints ranks 5 to 12 before the
 titles; those numbers come from the list order, not from a `rank` field in
 `docs/data.json`. The title bar says **Trending Board Games**. The Full view
 keeps the 4-column Trending TV rhythm on top and adds the compact strip to
-show more games. On TRMNL X only (through `lg:`, `lg:portrait:` and
-`lg:landscape:` classes, so TRMNL OG is unchanged), the Full top grid drops to
-two columns in portrait (`lg:portrait:grid--cols-2`), the top covers grow to
-60 (`lg:w--60 lg:h--60`), the featured titles use `lg:text--large` (21 px;
+show more games. It renders 12 games, half of the 16 game rows in
+`docs/data.json`. The top covers fill their column width (`w--full`), so the
+art is 190 px square on TRMNL OG (was 144 px) and 450 px square on TRMNL X
+landscape (was 432 px), with little space between the covers and between the
+top row and the strip. On TRMNL X only (through `lg:`, `lg:portrait:` and
+`lg:landscape:` classes, so TRMNL OG gets none of the extra X rules), the Full
+top grid drops to two columns in portrait (`lg:portrait:grid--cols-2`) and the
+top covers are 72 (`lg:portrait:w--72 lg:portrait:h--72`, 518 px square) in
+portrait, the featured titles use `lg:text--large` (21 px;
 the framework stylesheet lets `text--base` win over `lg:title--base`, so
 `lg:text--large` is used instead), the featured descriptions use
 `description--large` (16 px), and the two strip lists get `lg:landscape:gap--medium`
@@ -125,8 +130,8 @@ native size step larger than the description on every view. Titles show
 `full_name` from `docs/data.json` (`name` is the fallback when `full_name` is
 empty). The four featured titles on Full, and every title on Half H, Half V
 and Quadrant, wrap to at most two lines with the framework Clamp engine
-(`data-clamp="2"`; Half V adds `data-clamp-lg="3"` for TRMNL X). The 12
-additional titles in the Full strip (ranks 5 to 16)
+(`data-clamp="2"`; Half V adds `data-clamp-lg="3"` for TRMNL X). The 8
+additional titles in the Full strip (ranks 5 to 12)
 stay on one line (`data-clamp="1"`), so each row keeps a fixed height. The
 Clamp engine cuts at the line limit with an ellipsis and keeps the original
 title in `data-clamp-original`. Short titles stay on one line. Descriptions are cut at
@@ -207,7 +212,7 @@ field is no longer used; remove it if it is still in the plugin settings.
   name: About This Plugin
   category: games
   field_type: author_bio
-  description: "Trending board games on BoardGameGeek each week, taken from BoardGameGeek's weekly ranking movers list. See which games are climbing the rankings without opening a browser. The Full view shows the leading games with covers and short descriptions, then more games as a title-only list and a QR code that opens the full weekly list on the <a href=\"https://darrenhinderer.github.io/trending-board-games/\" class=\"underline\">weekly list site</a>, where every game has cover art, a rating, player counts and playing time. Half horizontal, Half vertical and Quadrant views show the leading games with covers for smaller screens and mashups, so the recipe fits next to other plugins. Data updates every week by itself; no API key or setup is needed. The data comes from BoardGameGeek and the weekly BGG Climbers by Rank lists. Built by Darren Hinderer. Source code is on <a href=\"https://github.com/darrenhinderer/trending-board-games/\" class=\"underline\">GitHub</a>; email Darren with questions or issue reports. Meeple icon by <a href=\"https://game-icons.net/1x1/delapouite/meeple.html\" class=\"underline\">Delapouite on game-icons.net</a>, licensed <a href=\"https://creativecommons.org/licenses/by/3.0/\" class=\"underline\">CC BY 3.0</a>."
+  description: "Shows the board games climbing BoardGameGeek's weekly ranking list, with covers for the leaders and a QR code to the <a href=\"https://darrenhinderer.github.io/trending-board-games/\" class=\"underline\">full weekly list</a>. It updates every week with no setup. Built by Darren Hinderer; source code is on <a href=\"https://github.com/darrenhinderer/trending-board-games/\" class=\"underline\">GitHub</a>, email <a href=\"mailto:darren.hinderer@gmail.com\" class=\"underline\">Darren</a> with questions, and the meeple icon is by <a href=\"https://game-icons.net/1x1/delapouite/meeple.html\" class=\"underline\">Delapouite on game-icons.net</a>, licensed <a href=\"https://creativecommons.org/licenses/by/3.0/\" class=\"underline\">CC BY 3.0</a>."
   github_url: https://github.com/darrenhinderer/trending-board-games
   email_address: darren.hinderer@gmail.com
 ```
@@ -234,7 +239,7 @@ classes, with no custom fonts, no inline styles and no `<style>` block. The
 title spans use the framework Clamp engine: `data-clamp="2"` for the featured
 and other-view titles (Half V adds `data-clamp-lg="3"`, Half H adds
 `data-clamp-lg="3"` and `data-clamp-lg-portrait="5"` for TRMNL X), and
-`data-clamp="1"` for the 12 Full strip titles.
+`data-clamp="1"` for the 8 Full strip titles.
 
 ## Troubleshooting
 

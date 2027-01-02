@@ -27,18 +27,22 @@
   qr_lg are pure black and white PNG data URIs (33 modules at 3 px and 7 px)
   that point to the Trending Board Games site.
 
-  Full view: four featured games on top, each with a larger cover, regular
-  weight title and short description. A compact strip below is a flex row with
-  a 12 px gap: games 5 to 10 in the first column and games 11 to 16 in the
-  second, as title-only lists with the rank before each title, plus the QR
-  code in the right column. The QR code keeps its size and sits at the bottom
-  of the strip. There are no averages or moves on the screen. The top row
-  reads left to right; the strip reads down each column, ranks 5 to 16.
-  The framework expects one title_bar, as a sibling after the layout.
+  Full view: four featured games on top, each with a bigger cover, regular
+  weight title and short description. The cover fills the column width
+  (w--full: 190 px on TRMNL OG, 450 px on TRMNL X landscape), so the art
+  takes up more of the screen height and the covers sit closer together.
+  A compact strip below is a flex row with a 12 px gap: games 5 to 8 in the
+  first column and games 9 to 12 in the second, as title-only lists with the
+  rank before each title, plus the QR code in the right column. The QR code
+  keeps its size and sits at the bottom of the strip. The screen shows 12
+  games of the 16 in data.json. There are no averages or moves on the screen.
+  The top row reads left to right; the strip reads down each column, ranks 5
+  to 12. The framework expects one title_bar, as a sibling after the layout.
 
   Larger screens (TRMNL X): all X changes use responsive prefixes (lg:,
   lg:portrait:, lg:landscape:), so TRMNL OG keeps its layout and text sizes.
-  On TRMNL X the Full top covers are 60 (lg:w--60 lg:h--60), the top grid
+  On TRMNL X the Full top covers fill the column width in landscape (w--full:
+  450 px) and are 72 (lg:portrait:w--72 lg:portrait:h--72) in portrait, the top grid
   drops to two columns in portrait, the featured titles use lg:text--large (21 px), and
   the featured descriptions use description--large. The strip lists get a
   medium row gap in landscape, and on X landscape the strip titles also use
@@ -60,7 +64,7 @@
   full_name from data.json (name is the fallback when full_name is empty).
   Featured titles and the Half V, Quadrant and Half H titles on OG wrap to at
   most two lines with the framework Clamp engine (data-clamp="2"): it cuts at the line limit
-  with an ellipsis and keeps the full title in data-clamp-original. The 12
+  with an ellipsis and keeps the full title in data-clamp-original. The 8
   additional titles in the Full strip stay on one line (data-clamp="1"), so
   each row keeps a fixed height. Short titles stay on one line.
   The markup uses no inline styles and no style block. Descriptions use word
@@ -77,7 +81,7 @@
     {%- for g in games_list limit: 4 %}
     {%- assign game_title = g.full_name | default: g.name -%}
     <div class="flex flex--col flex--center-x flex--top gap--xsmall w--full h--full w--min-0">
-      <img class="image image-dither rounded w--36 h--36 lg:w--60 lg:h--60 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
+      <img class="image image-dither rounded w--full lg:portrait:w--72 lg:portrait:h--72 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
       <span class="title text--base text--regular lg:text--large w--full w--min-0" data-clamp="2">{{ game_title | escape }}</span>
       {%- if g.description %}
       <span class="description text--small text--regular w--full lg:hidden">{{ g.description | truncatewords: 12, "…" | escape }}</span>
@@ -88,16 +92,16 @@
   </div>
   <div class="flex flex--row flex--top gap--[12px] w--full">
     <div class="flex flex--col flex--left flex--top gap--xsmall lg:gap--small lg:landscape:gap--medium w--full h--full w--min-0">
-      {%- for g in games_list limit: 6 offset: 4 %}
+      {%- for g in games_list limit: 4 offset: 4 %}
       {%- assign game_title = g.full_name | default: g.name -%}
       {%- assign rank_number = forloop.index | plus: 4 -%}
       <span class="title text--base text--regular lg:landscape:text--large w--full w--min-0" data-clamp="1">{{ rank_number }}. {{ game_title | escape }}</span>
       {%- endfor %}
     </div>
     <div class="flex flex--col flex--left flex--top gap--xsmall lg:gap--small lg:landscape:gap--medium w--full h--full w--min-0">
-      {%- for g in games_list limit: 6 offset: 10 %}
+      {%- for g in games_list limit: 4 offset: 8 %}
       {%- assign game_title = g.full_name | default: g.name -%}
-      {%- assign rank_number = forloop.index | plus: 10 -%}
+      {%- assign rank_number = forloop.index | plus: 8 -%}
       <span class="title text--base text--regular lg:landscape:text--large w--full w--min-0" data-clamp="1">{{ rank_number }}. {{ game_title | escape }}</span>
       {%- endfor %}
     </div>
