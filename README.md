@@ -18,8 +18,9 @@ of the public TRMNL recipe for the same screen.
   The BGG game details also supply each game's short description, which goes
   in the weekly JSON, the site page and the top 16 in `docs/data.json`.
 - `docs/data.json` holds the week, the list id, the top 16 game rows, the 5
-  cover images for ranks 1 to 5 as 144 x 144 grayscale JPEG data URIs, and two
-  QR code PNG data URIs. TRMNL never fetches an image from BGG, so the "Not rendered yet"
+  cover images for ranks 1 to 5 as grayscale JPEG data URIs (see **Cover
+  sizes** below), and two QR code PNG data URIs. TRMNL never fetches an image
+  from BGG, so the "Not rendered yet"
   problem with BGG cover URLs cannot come back. The full list (75 games for
   week ending 2026-12-30) is in `docs/w/<week>/data.json` and
   `docs/w/<week>/index.html`. The weekly JSON has no embedded JPEG data: its
@@ -72,10 +73,34 @@ modules. The URL needs a 33-module (version 4) code, so the PNG sizes are
 (`https://boardgamegeek.com/geeklist/<list_id>`), so users can still reach the
 forum post after they scan.
 
+### Cover sizes
+
+The covers are cut from each game's BGG **original** image (the full-size
+upload, not the 350 px list art), so the screen never scales a cover up. The
+high-res count is not hardcoded: the script reads `markup-shared.liquid`, finds
+the Full view's top grid loop (`for g in games_list limit: N`) that holds the
+`w--full` cover, and uses N. For the current markup N = 4, so ranks 1 to 4 are
+high-res covers at 518 x 518 px. 518 px is the largest drawn cover size (Full on
+TRMNL X portrait, `lg:portrait:w--72`; the same covers are drawn at 190 px on
+TRMNL OG and 450 px on TRMNL X landscape). The other covers (rank 5 and below in
+Half H, Half V and Quadrant, all below 350 px drawn) are 350 x 350 px, or
+518 x 518 px when the payload budget allows. If an original image is smaller
+than its target, the cover is capped at the source size (the script prints a
+warning when a high-res cover is then below 518 px). For week ending
+2026-12-30 the four high-res sources are 1650, 1457, 2530 and 1006 px on their
+short side, and the smallest original in the top 16 is 873 px on its short
+side; none of the covers is upscaled.
+
 The script checks the payload against TRMNL's polling limit (combined data must
-stay under 100 KB). It tries cover JPEG quality 75, 65, 55 and 45 and fails
-without writing anything if the payload stays over 90 KB. The current file is
-about 42 KB with 5 covers at quality 75.
+stay under 100 KB). It tries cover JPEG quality 75, 65, 55, 45, 35, 30, 25, 20,
+18, 16, 14, 12, 11, 10, 9, 8, 7, 6 and 5 and picks the highest quality that
+keeps `docs/data.json` at or under 95 KB (97280 bytes). The high-res covers keep
+their size; any leftover room is then spent raising the other covers to
+518 px. It fails without writing anything if even the lowest quality is over
+95 KB. The workflow also checks that `docs/data.json` stays under the 100 KB
+limit (102400 bytes). For week ending 2026-12-30 the file is 94281 bytes: ranks
+1 to 4 are 518 x 518 px grayscale JPEG at quality 11, and rank 5 is 350 x 350 px
+grayscale JPEG at quality 11. Each cover is a `data:image/jpeg;base64,` URI.
 
 ## Plugin layout
 
@@ -156,7 +181,7 @@ week date only, so both fit in the narrow view.
 | `assets/icon.svg` | Plugin icon: board game meeple silhouette (round head, wide arms that flare out past the legs and angle down with rounded ends, splayed legs with a V notch, rounded corners), solid black on transparent, 512 x 512. The icon shape is from the [meeple icon by Delapouite at game-icons.net](https://game-icons.net/1x1/delapouite/meeple.html), licensed [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). |
 | `assets/icon.png` | PNG export of the icon (512 x 512, transparent) |
 | `scripts/update.py` | Finds the newest list, reads all games, builds and checks `docs/data.json` and the site pages |
-| `scripts/site_output.py` | Builds the site pages and the per-week JSON that `scripts/update.py` writes under `docs/`; also reads and checks the weight, player counts, playing time and BGG short description |
+| `scripts/site_output.py` | Builds the site pages and the per-week JSON that `scripts/update.py` writes under `docs/`; also reads and checks the weight, player counts, playing time, BGG short description and original cover image URL |
 | `.github/workflows/update.yml` | Runs the script on a schedule or by hand |
 | `docs/data.json` | The top 16 for TRMNL (written by the script; do not edit by hand) |
 | `docs/index.html` | This week's full list page, the QR target (written by the script) |
@@ -169,7 +194,11 @@ week date only, so both fit in the narrow view.
 The Action runs on Wednesdays at 18:17, 19:17, 20:17, 21:17, 22:17 and 23:17
 UTC, plus a daily catch-up at 06:17 UTC. When a new "by Rank" list is posted it
 reads every game, builds `docs/data.json`, `docs/index.html` and
-`docs/w/<week>/`, and commits them. The structured weekly ranking uses the
+`docs/w/<week>/`, and commits them. Each run downloads the BGG original cover
+images for ranks 1 to 5, cuts the high-res covers for the Full view's `w--full`
+top row (count read from the markup), and lowers the JPEG quality to keep
+`docs/data.json` at or under 95 KB. The workflow then fails the job if
+`docs/data.json` is 102400 bytes or more. The structured weekly ranking uses the
 daily snapshots from the day after the week ends and 7 days earlier; if those
 snapshots are not there yet, or do not match the geeklist order, the script
 falls back to the BGG geeklist items for the week. If the newest list is already
