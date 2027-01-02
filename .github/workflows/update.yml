@@ -52,6 +52,16 @@ jobs:
           DRY_RUN: ${{ inputs.dry_run }}
         run: python scripts/update.py
 
+      - name: Check the data.json payload limit
+        run: |
+          SIZE=$(wc -c < docs/data.json)
+          echo "docs/data.json is $SIZE bytes (TRMNL Polling limit: 102400 bytes)."
+          echo "docs/data.json size: $SIZE bytes" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$SIZE" -ge 102400 ]; then
+            echo "ERROR: docs/data.json is over TRMNL's 100 KB polling limit." >&2
+            exit 1
+          fi
+
       - name: Commit and push if the data changed
         run: |
           if git diff --quiet -- docs; then
