@@ -40,10 +40,11 @@
   TRMNL X because the framework high-density small size is 13 px; also
   regular weight). Each title shows
   full_name from data.json (name is the fallback when full_name is empty).
-  Titles wrap to at most two lines with a real CSS ellipsis (the framework
-  has no ellipsis utility class, so the title span carries the clamp
-  properties inline). Short titles stay on one line; only a title that still
-  does not fit gets "…" at the end of the second line. Descriptions use word
+  Titles wrap to at most two lines with the framework Clamp engine
+  (data-clamp="2"): it cuts at the line limit with an ellipsis and keeps the
+  full title in data-clamp-original. Short titles stay on one line; only a
+  title that still does not fit gets the ellipsis at the end of the second line.
+  The markup uses no inline styles and no style block. Descriptions use word
   truncation with a real "…"; text--regular keeps both weights at 400.
 {%- endcomment -%}
 {% template main %}
@@ -58,7 +59,7 @@
     {%- assign game_title = g.full_name | default: g.name -%}
     <div class="flex flex--col flex--center-x flex--top gap--xsmall w--full h--full w--min-0">
       <img class="image image-dither rounded w--36 h--36 lg:w--52 lg:h--52 lg:portrait:w--44 lg:portrait:h--44 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
-      <span class="title text--base text--regular w--full w--min-0" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis;">{{ game_title | escape }}</span>
+      <span class="title text--base text--regular w--full w--min-0" data-clamp="2">{{ game_title | escape }}</span>
       {%- if g.description %}
       <span class="description text--small text--regular w--full lg:hidden">{{ g.description | truncatewords: 12, "…" | escape }}</span>
       <span class="description text--small text--regular w--full hidden lg:block">{{ g.description | truncatewords: 20, "…" | escape }}</span>
@@ -71,14 +72,14 @@
       {%- for g in games_list limit: 6 offset: 4 %}
       {%- assign game_title = g.full_name | default: g.name -%}
       {%- assign rank_number = forloop.index | plus: 4 -%}
-      <span class="title text--base text--regular w--full w--min-0" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis;">{{ rank_number }}. {{ game_title | escape }}</span>
+      <span class="title text--base text--regular w--full w--min-0" data-clamp="2">{{ rank_number }}. {{ game_title | escape }}</span>
       {%- endfor %}
     </div>
     <div class="flex flex--col flex--left flex--top gap--xsmall lg:gap--small w--full h--full w--min-0">
       {%- for g in games_list limit: 6 offset: 10 %}
       {%- assign game_title = g.full_name | default: g.name -%}
       {%- assign rank_number = forloop.index | plus: 10 -%}
-      <span class="title text--base text--regular w--full w--min-0" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis;">{{ rank_number }}. {{ game_title | escape }}</span>
+      <span class="title text--base text--regular w--full w--min-0" data-clamp="2">{{ rank_number }}. {{ game_title | escape }}</span>
       {%- endfor %}
     </div>
     <div class="flex flex--col flex--center-x flex--top gap--xsmall w--full h--full w--min-0">
@@ -96,7 +97,7 @@
     {%- assign game_title = g.full_name | default: g.name -%}
     <div class="flex flex--col flex--center-x flex--top gap--xsmall w--full h--full w--min-0">
       <img class="image image-dither rounded w--32 h--32 lg:w--48 lg:h--48 lg:portrait:w--32 lg:portrait:h--32 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
-      <span class="title text--base text--regular w--full w--min-0" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis;">{{ game_title | escape }}</span>
+      <span class="title text--base text--regular w--full w--min-0" data-clamp="2">{{ game_title | escape }}</span>
     </div>
     {%- endfor %}
   </div>
@@ -107,7 +108,7 @@
     <div class="flex flex--row flex--center-y gap--small w--full w--min-0">
       <img class="image image-dither rounded w--12 h--12 lg:w--24 lg:h--24 lg:portrait:w--20 lg:portrait:h--20 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
       <div class="flex flex--col flex--left w--min-0 grow">
-        <span class="title text--base text--regular w--full w--min-0" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis;">{{ game_title | escape }}</span>
+        <span class="title text--base text--regular w--full w--min-0" data-clamp="2">{{ game_title | escape }}</span>
         {%- if g.description %}
         <span class="description text--small text--regular w--full">{{ g.description | truncatewords: 11, "…" | escape }}</span>
         {%- endif %}
@@ -121,7 +122,7 @@
     {%- assign game_title = g.full_name | default: g.name -%}
     <div class="flex flex--row flex--center-y gap--small w--full w--min-0">
       <img class="image image-dither rounded w--6 h--6 lg:w--12 lg:h--12 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
-      <span class="title text--base text--regular w--min-0 grow" style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis;">{{ game_title | escape }}</span>
+      <span class="title text--base text--regular w--min-0 grow" data-clamp="2">{{ game_title | escape }}</span>
     </div>
     {%- endfor %}
   </div>
