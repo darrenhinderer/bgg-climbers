@@ -1,8 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Board game meeple">
-  <g fill="#000000">
-    <circle cx="256" cy="112" r="80"/>
-    <circle cx="256" cy="282" r="122"/>
-    <rect x="148" y="300" width="92" height="190" rx="46"/>
-    <rect x="272" y="300" width="92" height="190" rx="46"/>
+  <g fill="#000000" stroke="#000000" stroke-width="12" stroke-linejoin="round">
+    <circle cx="256" cy="98" r="50"/>
+    <path d="M256 158 L322 170 L440 232 L440 280 L322 242 L310 336 L350 468 L286 468 L256 384 L226 468 L162 468 L202 336 L190 242 L72 280 L72 232 L190 170 Z"/>
   </g>
 </svg>
