@@ -98,25 +98,35 @@ two columns in portrait (`lg:portrait:grid--cols-2`), the top covers grow to
 60 (`lg:w--60 lg:h--60`), the featured titles use `lg:text--large` (21 px;
 the framework stylesheet lets `text--base` win over `lg:title--base`, so
 `lg:text--large` is used instead), the featured descriptions use
-`description--large` (16 px), and the two strip lists get `lg:landscape:gap--medium`.
-On Half H in TRMNL X portrait only, each game shows its short description
-(`description--large`, 12 words, hidden on OG and X landscape) and the title
-clamp opens to `data-clamp-lg="3"` on X landscape and
-`data-clamp-lg-portrait="5"` on X portrait. On TRMNL X, Half V covers grow to
-28 in landscape and 32 in portrait, and Quadrant covers grow to 14 in
+`description--large` (16 px), and the two strip lists get `lg:landscape:gap--medium`
+and `lg:landscape:text--large` (21 px, one line each).
+On Half H on TRMNL X (landscape and portrait), the titles add
+`lg:text--large` (21 px). On Half H in TRMNL X portrait only, each game also
+shows its short description (`description--large`, 12 words, hidden on OG and
+X landscape), and the title clamp opens to `data-clamp-lg="3"` on X
+landscape and `data-clamp-lg-portrait="5"` on X portrait. On TRMNL X,
+Half V titles add `lg:text--large` with `data-clamp-lg="3"`, Half V
+descriptions use `lg:description--large` (16 px) without `text--small`
+(because `text--small` beats the larger size), Half V covers grow to
+28 in landscape and 32 in portrait, and Quadrant titles add `lg:text--large`
+(21 px) and covers grow to 14 in
 landscape and 16 in portrait. Titles use the
 regular weight title style (`title text--base text--regular`): 16 px on
-TRMNL OG and TRMNL X (21 px for the featured Full titles on TRMNL X).
+TRMNL OG, and 21 px on TRMNL X in Full (featured titles and strip titles in
+landscape), Half H, Half V and Quadrant. On TRMNL X portrait the Full strip
+titles stay at 16 px.
 Descriptions use
 `description text--small text--regular`, also regular weight (font weight 400):
-12 px on TRMNL OG and 13 px on TRMNL X. The framework's high-density small size
+12 px on TRMNL OG and 13 px on TRMNL X. On TRMNL X, Full and Half V
+descriptions use `description--large` (16 px). The framework's high-density small size
 (`--font-small-font-size`) is 13 px on TRMNL X; it has no 12 px text role on
 that screen. `text--regular` keeps both at weight 400, and the title stays one
 native size step larger than the description on every view. Titles show
 `full_name` from `docs/data.json` (`name` is the fallback when `full_name` is
 empty). The four featured titles on Full, and every title on Half H, Half V
 and Quadrant, wrap to at most two lines with the framework Clamp engine
-(`data-clamp="2"`). The 12 additional titles in the Full strip (ranks 5 to 16)
+(`data-clamp="2"`; Half V adds `data-clamp-lg="3"` for TRMNL X). The 12
+additional titles in the Full strip (ranks 5 to 16)
 stay on one line (`data-clamp="1"`), so each row keeps a fixed height. The
 Clamp engine cuts at the line limit with an ellipsis and keeps the original
 title in `data-clamp-original`. Short titles stay on one line. Descriptions are cut at
@@ -222,9 +232,9 @@ to others in a mashup. Each rendered view has one `layout` and one `title_bar`
 that follows it, as the TRMNL framework requires. The markup uses framework
 classes, with no custom fonts, no inline styles and no `<style>` block. The
 title spans use the framework Clamp engine: `data-clamp="2"` for the featured
-and other-view titles (Half H adds `data-clamp-lg="3"` and
-`data-clamp-lg-portrait="5"` for TRMNL X), and `data-clamp="1"` for the 12 Full
-strip titles.
+and other-view titles (Half V adds `data-clamp-lg="3"`, Half H adds
+`data-clamp-lg="3"` and `data-clamp-lg-portrait="5"` for TRMNL X), and
+`data-clamp="1"` for the 12 Full strip titles.
 
 ## Troubleshooting
 

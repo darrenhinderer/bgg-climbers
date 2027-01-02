@@ -41,17 +41,25 @@
   On TRMNL X the Full top covers are 60 (lg:w--60 lg:h--60), the top grid
   drops to two columns in portrait, the featured titles use lg:text--large (21 px), and
   the featured descriptions use description--large. The strip lists get a
-  medium row gap in landscape. Half H on X portrait shows each game's short
-  description and allows up to five title lines. Half V and Quadrant on X
-  use bigger covers.
+  medium row gap in landscape, and on X landscape the strip titles also use
+  lg:landscape:text--large (21 px, one line each). Half H adds lg:text--large
+  (21 px) to its titles on X; on X portrait it shows each game's short
+  description and allows up to five title lines. Half V on X adds
+  lg:text--large to the titles (data-clamp="2" data-clamp-lg="3") and uses
+  lg:description--large (16 px) for the descriptions. Quadrant on X adds
+  lg:text--large to its titles. Half V and Quadrant on X use bigger covers.
 
   Text: titles use text--base (16 px) at regular weight, one step larger than
   descriptions (description text--small text--regular: 12 px on TRMNL OG, 13 px on
   TRMNL X because the framework high-density small size is 13 px; also
-  regular weight). Featured titles on TRMNL X add lg:text--large (21 px; lg:title--base did not win over text--base in the framework stylesheet). Each title shows
+  regular weight). On TRMNL X, lg:text--large (21 px; lg:title--base did not
+  win over text--base in the framework stylesheet) makes the featured titles,
+  the Full strip titles in landscape, and the Half H, Half V and Quadrant
+  titles bigger. Half V descriptions on X use lg:description--large (16 px)
+  without text--small, because text--small also beats the bigger size. Each title shows
   full_name from data.json (name is the fallback when full_name is empty).
-  Featured titles and the titles on the other views wrap to at most two lines
-  with the framework Clamp engine (data-clamp="2"): it cuts at the line limit
+  Featured titles and the Half V, Quadrant and Half H titles on OG wrap to at
+  most two lines with the framework Clamp engine (data-clamp="2"): it cuts at the line limit
   with an ellipsis and keeps the full title in data-clamp-original. The 12
   additional titles in the Full strip stay on one line (data-clamp="1"), so
   each row keeps a fixed height. Short titles stay on one line.
@@ -83,14 +91,14 @@
       {%- for g in games_list limit: 6 offset: 4 %}
       {%- assign game_title = g.full_name | default: g.name -%}
       {%- assign rank_number = forloop.index | plus: 4 -%}
-      <span class="title text--base text--regular w--full w--min-0" data-clamp="1">{{ rank_number }}. {{ game_title | escape }}</span>
+      <span class="title text--base text--regular lg:landscape:text--large w--full w--min-0" data-clamp="1">{{ rank_number }}. {{ game_title | escape }}</span>
       {%- endfor %}
     </div>
     <div class="flex flex--col flex--left flex--top gap--xsmall lg:gap--small lg:landscape:gap--medium w--full h--full w--min-0">
       {%- for g in games_list limit: 6 offset: 10 %}
       {%- assign game_title = g.full_name | default: g.name -%}
       {%- assign rank_number = forloop.index | plus: 10 -%}
-      <span class="title text--base text--regular w--full w--min-0" data-clamp="1">{{ rank_number }}. {{ game_title | escape }}</span>
+      <span class="title text--base text--regular lg:landscape:text--large w--full w--min-0" data-clamp="1">{{ rank_number }}. {{ game_title | escape }}</span>
       {%- endfor %}
     </div>
     <div class="flex flex--col flex--center-x flex--bottom gap--xsmall h--full shrink-0">
@@ -108,7 +116,7 @@
     {%- assign game_title = g.full_name | default: g.name -%}
     <div class="flex flex--col flex--center-x flex--top gap--xsmall w--full h--full w--min-0">
       <img class="image image-dither rounded w--32 h--32 lg:w--48 lg:h--48 lg:portrait:w--32 lg:portrait:h--32 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
-      <span class="title text--base text--regular w--full w--min-0" data-clamp="2" data-clamp-lg="3" data-clamp-lg-portrait="5">{{ game_title | escape }}</span>
+      <span class="title text--base text--regular lg:text--large w--full w--min-0" data-clamp="2" data-clamp-lg="3" data-clamp-lg-portrait="5">{{ game_title | escape }}</span>
       {%- if g.description %}
       <span class="description description--large text--regular w--full hidden lg:portrait:block">{{ g.description | truncatewords: 12, "…" | escape }}</span>
       {%- endif %}
@@ -122,9 +130,9 @@
     <div class="flex flex--row flex--center-y gap--small w--full w--min-0">
       <img class="image image-dither rounded w--12 h--12 lg:w--28 lg:h--28 lg:portrait:w--32 lg:portrait:h--32 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
       <div class="flex flex--col flex--left w--min-0 grow">
-        <span class="title text--base text--regular w--full w--min-0" data-clamp="2">{{ game_title | escape }}</span>
+        <span class="title text--base text--regular lg:text--large w--full w--min-0" data-clamp="2" data-clamp-lg="3">{{ game_title | escape }}</span>
         {%- if g.description %}
-        <span class="description text--small text--regular w--full">{{ g.description | truncatewords: 11, "…" | escape }}</span>
+        <span class="description text--regular lg:description--large w--full">{{ g.description | truncatewords: 11, "…" | escape }}</span>
         {%- endif %}
       </div>
     </div>
@@ -136,7 +144,7 @@
     {%- assign game_title = g.full_name | default: g.name -%}
     <div class="flex flex--row flex--center-y gap--small w--full w--min-0">
       <img class="image image-dither rounded w--6 h--6 lg:w--14 lg:h--14 lg:portrait:w--16 lg:portrait:h--16 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
-      <span class="title text--base text--regular w--min-0 grow" data-clamp="2">{{ game_title | escape }}</span>
+      <span class="title text--base text--regular lg:text--large w--min-0 grow" data-clamp="2">{{ game_title | escape }}</span>
     </div>
     {%- endfor %}
   </div>
