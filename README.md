@@ -101,11 +101,12 @@ TRMNL OG and TRMNL X. Descriptions use
 that screen. `text--regular` keeps both at weight 400, and the title stays one
 native size step larger than the description on every view. Titles show
 `full_name` from `docs/data.json` (`name` is the fallback when `full_name` is
-empty) and wrap to at most two lines with the framework Clamp engine
-(`data-clamp="2"` on the title span). The Clamp engine cuts at the line limit
-with an ellipsis and keeps the original title in `data-clamp-original`. Short
-titles stay on one line. Only a title that still does not fit gets the
-ellipsis at the end of the second line. Descriptions are cut at
+empty). The four featured titles on Full, and every title on Half H, Half V
+and Quadrant, wrap to at most two lines with the framework Clamp engine
+(`data-clamp="2"`). The 12 additional titles in the Full strip (ranks 5 to 16)
+stay on one line (`data-clamp="1"`), so each row keeps a fixed height. The
+Clamp engine cuts at the line limit with an ellipsis and keeps the original
+title in `data-clamp-original`. Short titles stay on one line. Descriptions are cut at
 word boundaries with a real ellipsis character (`…`): Full descriptions use up
 to 12 words on TRMNL OG and 20 words on TRMNL X, and Half V descriptions use up
 to 11 words. The markup uses no inline styles, no `<style>` block and no bold
@@ -207,8 +208,8 @@ A public recipe needs all four views, because people can place the recipe next
 to others in a mashup. Each rendered view has one `layout` and one `title_bar`
 that follows it, as the TRMNL framework requires. The markup uses framework
 classes, with no custom fonts, no inline styles and no `<style>` block. The
-title spans use the framework Clamp engine (`data-clamp="2"`) for the two-line
-limit with a real ellipsis.
+title spans use the framework Clamp engine: `data-clamp="2"` for the featured
+and other-view titles, and `data-clamp="1"` for the 12 Full strip titles.
 
 ## Troubleshooting
 
