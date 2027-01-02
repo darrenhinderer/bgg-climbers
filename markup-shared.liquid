@@ -1,142 +1,103 @@
-{%- comment -%}
-  Trending Board Games - TRMNL recipe, Shared markup tab
-  Data (Polling strategy): https://darrenhinderer.github.io/trending-board-games/data.json
-  Paste this whole file into the Shared tab FIRST. Then paste each view file into
-  its own tab:
-    Full     -> markup-full-polling.liquid
-    Half H   -> markup-half-horizontal.liquid
-    Half V   -> markup-half-vertical.liquid
-    Quadrant -> markup-quadrant.liquid
-
-  TRMNL adds the Shared tab in front of every view tab. This file defines one
-  Liquid template, "main", that holds all the markup for the four views. A view
-  tab only calls it with render "main", passing trmnl, games, week, qr, qr_lg
-  and:
-    view             "full", "half_horizontal", "half_vertical" or "quadrant"
-    showTitleBar     true: one title_bar after the layout
-  TRMNL gives each view tab the plugin data as the top-level variables games,
-  week, qr and qr_lg, and the template takes them as render parameters. With
-  TRMNL's renderer, data passed only as merge_variables arrives empty, so data
-  is passed by name.
-
-  Data fields: week, list_id, list_name, qr, qr_lg, games (top 16; each has
-  name, full_name, description, and a cover only for ranks 1 to 5).
-  description is the short text from the
-  BoardGameGeek game page. cover is a 144 x 144
-  grayscale JPEG data URI, so TRMNL never fetches an image from BGG. qr and
-  qr_lg are pure black and white PNG data URIs (33 modules at 3 px and 7 px)
-  that point to the Trending Board Games site.
-
-  Full view: four featured games on top, each with a larger cover, regular
-  weight title and short description. A compact strip below has three
-  columns: games 5 to 10 in the first column and games 11 to 16 in the second,
-  as title-only lists with the rank before each title, plus the QR code in the
-  third column. There are no averages or moves on the screen. The top row
-  reads left to right; the strip reads down each column, ranks 5 to 16.
-  The framework expects one title_bar, as a sibling after the layout.
-
-  Text: titles use text--base (16 px) at regular weight, one step larger than
-  descriptions (description text--small text--regular: 12 px on TRMNL OG, 13 px on
-  TRMNL X because the framework high-density small size is 13 px; also
-  regular weight). Each title shows
-  full_name from data.json (name is the fallback when full_name is empty).
-  Featured titles and the titles on the other views wrap to at most two lines
-  with the framework Clamp engine (data-clamp="2"): it cuts at the line limit
-  with an ellipsis and keeps the full title in data-clamp-original. The 12
-  additional titles in the Full strip stay on one line (data-clamp="1"), so
-  each row keeps a fixed height. Short titles stay on one line.
-  The markup uses no inline styles and no style block. Descriptions use word
-  truncation with a real "…"; text--regular keeps both weights at 400.
-{%- endcomment -%}
-{% template main %}
-{%- assign games_list = games | default: merge_variables.games -%}
-{%- assign week_text = week | default: merge_variables.week -%}
-{%- assign qr_img = qr | default: merge_variables.qr -%}
-{%- assign qr_img_lg = qr_lg | default: merge_variables.qr_lg -%}
-<div class="layout layout--col layout--stretch-x {% if view == 'full' %}gap--medium{% else %}gap--small{% endif %}">
-{%- if view == "full" %}
-  <div class="grid grid--cols-4 gap--small">
-    {%- for g in games_list limit: 4 %}
-    {%- assign game_title = g.full_name | default: g.name -%}
-    <div class="flex flex--col flex--center-x flex--top gap--xsmall w--full h--full w--min-0">
-      <img class="image image-dither rounded w--36 h--36 lg:w--52 lg:h--52 lg:portrait:w--44 lg:portrait:h--44 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
-      <span class="title text--base text--regular w--full w--min-0" data-clamp="2">{{ game_title | escape }}</span>
-      {%- if g.description %}
-      <span class="description text--small text--regular w--full lg:hidden">{{ g.description | truncatewords: 12, "…" | escape }}</span>
-      <span class="description text--small text--regular w--full hidden lg:block">{{ g.description | truncatewords: 20, "…" | escape }}</span>
-      {%- endif %}
-    </div>
-    {%- endfor %}
-  </div>
-  <div class="grid grid--cols-3 gap--small">
-    <div class="flex flex--col flex--left flex--top gap--xsmall lg:gap--small w--full h--full w--min-0">
-      {%- for g in games_list limit: 6 offset: 4 %}
-      {%- assign game_title = g.full_name | default: g.name -%}
-      {%- assign rank_number = forloop.index | plus: 4 -%}
-      <span class="title text--base text--regular w--full w--min-0" data-clamp="1">{{ rank_number }}. {{ game_title | escape }}</span>
-      {%- endfor %}
-    </div>
-    <div class="flex flex--col flex--left flex--top gap--xsmall lg:gap--small w--full h--full w--min-0">
-      {%- for g in games_list limit: 6 offset: 10 %}
-      {%- assign game_title = g.full_name | default: g.name -%}
-      {%- assign rank_number = forloop.index | plus: 10 -%}
-      <span class="title text--base text--regular w--full w--min-0" data-clamp="1">{{ rank_number }}. {{ game_title | escape }}</span>
-      {%- endfor %}
-    </div>
-    <div class="flex flex--col flex--center-x flex--top gap--xsmall w--full h--full w--min-0">
-      {%- if qr_img %}
-      <img class="image w--24 h--24 lg:hidden" src="{{ qr_img }}" alt="QR code: full weekly list on Trending Board Games">
-      {%- endif %}
-      {%- if qr_img_lg %}
-      <img class="image hidden lg:block w--32 h--32" src="{{ qr_img_lg }}" alt="QR code: full weekly list on Trending Board Games">
-      {%- endif %}
-    </div>
-  </div>
-{%- elsif view == "half_horizontal" %}
-  <div class="grid grid--cols-5 gap--small lg:gap--medium">
-    {%- for g in games_list limit: 5 %}
-    {%- assign game_title = g.full_name | default: g.name -%}
-    <div class="flex flex--col flex--center-x flex--top gap--xsmall w--full h--full w--min-0">
-      <img class="image image-dither rounded w--32 h--32 lg:w--48 lg:h--48 lg:portrait:w--32 lg:portrait:h--32 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
-      <span class="title text--base text--regular w--full w--min-0" data-clamp="2">{{ game_title | escape }}</span>
-    </div>
-    {%- endfor %}
-  </div>
-{%- elsif view == "half_vertical" %}
-  <div class="flex flex--col flex--evenly gap--small w--full grow h--min-0">
-    {%- for g in games_list limit: 5 %}
-    {%- assign game_title = g.full_name | default: g.name -%}
-    <div class="flex flex--row flex--center-y gap--small w--full w--min-0">
-      <img class="image image-dither rounded w--12 h--12 lg:w--24 lg:h--24 lg:portrait:w--20 lg:portrait:h--20 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
-      <div class="flex flex--col flex--left w--min-0 grow">
-        <span class="title text--base text--regular w--full w--min-0" data-clamp="2">{{ game_title | escape }}</span>
-        {%- if g.description %}
-        <span class="description text--small text--regular w--full">{{ g.description | truncatewords: 11, "…" | escape }}</span>
-        {%- endif %}
-      </div>
-    </div>
-    {%- endfor %}
-  </div>
-{%- elsif view == "quadrant" %}
-  <div class="flex flex--col flex--evenly gap--none w--full grow h--min-0">
-    {%- for g in games_list limit: 5 %}
-    {%- assign game_title = g.full_name | default: g.name -%}
-    <div class="flex flex--row flex--center-y gap--small w--full w--min-0">
-      <img class="image image-dither rounded w--6 h--6 lg:w--12 lg:h--12 shrink-0" src="{{ g.cover }}" alt="Cover of {{ g.full_name | escape }}">
-      <span class="title text--base text--regular w--min-0 grow" data-clamp="2">{{ game_title | escape }}</span>
-    </div>
-    {%- endfor %}
-  </div>
-{%- endif %}
-</div>
-{%- if showTitleBar %}
-<div class="title_bar">
-  <span class="title">Trending Board Games</span>
-  {%- if view == "half_vertical" or view == "quadrant" %}
-  <span class="instance">{{ week_text | escape }}</span>
-  {%- else %}
-  <span class="instance">Week ending {{ week_text | escape }}</span>
-  {%- endif %}
-</div>
-{%- endif %}
-{%- endtemplate -%}
+eyUtIGNvbW1lbnQgLSV9CiAgVHJlbmRpbmcgQm9hcmQgR2FtZXMgLSBUUk1OTCByZWNpcGUsIFNoYXJlZCBtYXJrdXAgdGFiCiAgRGF0YSAoUG9sbGluZyBz
+dHJhdGVneSk6IGh0dHBzOi8vZGFycmVuaGluZGVyZXIuZ2l0aHViLmlvL3RyZW5kaW5nLWJvYXJkLWdhbWVzL2RhdGEuanNvbgogIFBhc3RlIHRoaXMgd2hv
+bGUgZmlsZSBpbnRvIHRoZSBTaGFyZWQgdGFiIEZJUlNULiBUaGVuIHBhc3RlIGVhY2ggdmlldyBmaWxlIGludG8KICBpdHMgb3duIHRhYjoKICAgIEZ1bGwg
+ICAgIC0+IG1hcmt1cC1mdWxsLXBvbGxpbmcubGlxdWlkCiAgICBIYWxmIEggICAtPiBtYXJrdXAtaGFsZi1ob3Jpem9udGFsLmxpcXVpZAogICAgSGFsZiBW
+ICAgLT4gbWFya3VwLWhhbGYtdmVydGljYWwubGlxdWlkCiAgICBRdWFkcmFudCAtPiBtYXJrdXAtcXVhZHJhbnQubGlxdWlkCgogIFRSTU5MIGFkZHMgdGhl
+IFNoYXJlZCB0YWIgaW4gZnJvbnQgb2YgZXZlcnkgdmlldyB0YWIuIFRoaXMgZmlsZSBkZWZpbmVzIG9uZQogIExpcXVpZCB0ZW1wbGF0ZSwgIm1haW4iLCB0
+aGF0IGhvbGRzIGFsbCB0aGUgbWFya3VwIGZvciB0aGUgZm91ciB2aWV3cy4gQSB2aWV3CiAgdGFiIG9ubHkgY2FsbHMgaXQgd2l0aCByZW5kZXIgIm1haW4i
+LCBwYXNzaW5nIHRybW5sLCBnYW1lcywgd2VlaywgcXIsIHFyX2xnCiAgYW5kOgogICAgdmlldyAgICAgICAgICAgICAiZnVsbCIsICJoYWxmX2hvcml6b250
+YWwiLCAiaGFsZl92ZXJ0aWNhbCIgb3IgInF1YWRyYW50IgogICAgc2hvd1RpdGxlQmFyICAgICB0cnVlOiBvbmUgdGl0bGVfYmFyIGFmdGVyIHRoZSBsYXlv
+dXQKICBUUk1OTCBnaXZlcyBlYWNoIHZpZXcgdGFiIHRoZSBwbHVnaW4gZGF0YSBhcyB0aGUgdG9wLWxldmVsIHZhcmlhYmxlcyBnYW1lcywKICB3ZWVrLCBx
+ciBhbmQgcXJfbGcsIGFuZCB0aGUgdGVtcGxhdGUgdGFrZXMgdGhlbSBhcyByZW5kZXIgcGFyYW1ldGVycy4gV2l0aAogIFRSTU5MJ3MgcmVuZGVyZXIsIGRh
+dGEgcGFzc2VkIG9ubHkgYXMgbWVyZ2VfdmFyaWFibGVzIGFycml2ZXMgZW1wdHksIHNvIGRhdGEKICBpcyBwYXNzZWQgYnkgbmFtZS4KCiAgRGF0YSBmaWVs
+ZHM6IHdlZWssIGxpc3RfaWQsIGxpc3RfbmFtZSwgcXIsIHFyX2xnLCBnYW1lcyAodG9wIDE2OyBlYWNoIGhhcwogIG5hbWUsIGZ1bGxfbmFtZSwgZGVzY3Jp
+cHRpb24sIGFuZCBhIGNvdmVyIG9ubHkgZm9yIHJhbmtzIDEgdG8gNSkuCiAgZGVzY3JpcHRpb24gaXMgdGhlIHNob3J0IHRleHQgZnJvbSB0aGUKICBCb2Fy
+ZEdhbWVHZWVrIGdhbWUgcGFnZS4gY292ZXIgaXMgYSAxNDQgeCAxNDQKICBncmF5c2NhbGUgSlBFRyBkYXRhIFVSSSwgc28gVFJNTkwgbmV2ZXIgZmV0Y2hl
+cyBhbiBpbWFnZSBmcm9tIEJHRy4gcXIgYW5kCiAgcXJfbGcgYXJlIHB1cmUgYmxhY2sgYW5kIHdoaXRlIFBORyBkYXRhIFVSSXMgKDMzIG1vZHVsZXMgYXQg
+MyBweCBhbmQgNyBweCkKICB0aGF0IHBvaW50IHRvIHRoZSBUcmVuZGluZyBCb2FyZCBHYW1lcyBzaXRlLgoKICBGdWxsIHZpZXc6IGZvdXIgZmVhdHVyZWQg
+Z2FtZXMgb24gdG9wLCBlYWNoIHdpdGggYSBsYXJnZXIgY292ZXIsIHJlZ3VsYXIKICB3ZWlnaHQgdGl0bGUgYW5kIHNob3J0IGRlc2NyaXB0aW9uLiBBIGNv
+bXBhY3Qgc3RyaXAgYmVsb3cgaXMgYSBmbGV4IHJvdyB3aXRoCiAgYSAxMiBweCBnYXA6IGdhbWVzIDUgdG8gMTAgaW4gdGhlIGZpcnN0IGNvbHVtbiBhbmQg
+Z2FtZXMgMTEgdG8gMTYgaW4gdGhlCiAgc2Vjb25kLCBhcyB0aXRsZS1vbmx5IGxpc3RzIHdpdGggdGhlIHJhbmsgYmVmb3JlIGVhY2ggdGl0bGUsIHBsdXMg
+dGhlIFFSCiAgY29kZSBpbiB0aGUgcmlnaHQgY29sdW1uLiBUaGUgUVIgY29kZSBrZWVwcyBpdHMgc2l6ZSBhbmQgc2l0cyBhdCB0aGUgYm90dG9tCiAgb2Yg
+dGhlIHN0cmlwLiBUaGVyZSBhcmUgbm8gYXZlcmFnZXMgb3IgbW92ZXMgb24gdGhlIHNjcmVlbi4gVGhlIHRvcCByb3cKICByZWFkcyBsZWZ0IHRvIHJpZ2h0
+OyB0aGUgc3RyaXAgcmVhZHMgZG93biBlYWNoIGNvbHVtbiwgcmFua3MgNSB0byAxNi4KICBUaGUgZnJhbWV3b3JrIGV4cGVjdHMgb25lIHRpdGxlX2Jhciwg
+YXMgYSBzaWJsaW5nIGFmdGVyIHRoZSBsYXlvdXQuCgogIExhcmdlciBzY3JlZW5zIChUUk1OTCBYKTogYWxsIFggY2hhbmdlcyB1c2UgcmVzcG9uc2l2ZSBw
+cmVmaXhlcyAobGc6LAogIGxnOnBvcnRyYWl0OiwgbGc6bGFuZHNjYXBlOiksIHNvIFRSTU5MIE9HIGtlZXBzIGl0cyBsYXlvdXQgYW5kIHRleHQgc2l6ZXMu
+CiAgT24gVFJNTkwgWCB0aGUgRnVsbCB0b3AgY292ZXJzIGFyZSA2MCAobGc6dy0tNjAgbGc6aC0tNjApLCB0aGUgdG9wIGdyaWQKICBkcm9wcyB0byB0d28g
+Y29sdW1ucyBpbiBwb3J0cmFpdCwgdGhlIGZlYXR1cmVkIHRpdGxlcyB1c2UgbGc6dGV4dC0tbGFyZ2UgKDIxIHB4KSwgYW5kCiAgdGhlIGZlYXR1cmVkIGRl
+c2NyaXB0aW9ucyB1c2UgZGVzY3JpcHRpb24tLWxhcmdlLiBUaGUgc3RyaXAgbGlzdHMgZ2V0IGEKICBtZWRpdW0gcm93IGdhcCBpbiBsYW5kc2NhcGUuIEhh
+bGYgSCBvbiBYIHBvcnRyYWl0IHNob3dzIGVhY2ggZ2FtZSdzIHNob3J0CiAgZGVzY3JpcHRpb24gYW5kIGFsbG93cyB1cCB0byBmaXZlIHRpdGxlIGxpbmVz
+LiBIYWxmIFYgYW5kIFF1YWRyYW50IG9uIFgKICB1c2UgYmlnZ2VyIGNvdmVycy4KCiAgVGV4dDogdGl0bGVzIHVzZSB0ZXh0LS1iYXNlICgxNiBweCkgYXQg
+cmVndWxhciB3ZWlnaHQsIG9uZSBzdGVwIGxhcmdlciB0aGFuCiAgZGVzY3JpcHRpb25zIChkZXNjcmlwdGlvbiB0ZXh0LS1zbWFsbCB0ZXh0LS1yZWd1bGFy
+OiAxMiBweCBvbiBUUk1OTCBPRywgMTMgcHggb24KICBUUk1OTCBYIGJlY2F1c2UgdGhlIGZyYW1ld29yayBoaWdoLWRlbnNpdHkgc21hbGwgc2l6ZSBpcyAx
+MyBweDsgYWxzbwogIHJlZ3VsYXIgd2VpZ2h0KS4gRmVhdHVyZWQgdGl0bGVzIG9uIFRSTU5MIFggYWRkIGxnOnRleHQtLWxhcmdlICgyMSBweDsgbGc6dGl0
+bGUtLWJhc2UgZGlkIG5vdCB3aW4gb3ZlciB0ZXh0LS1iYXNlIGluIHRoZSBmcmFtZXdvcmsgc3R5bGVzaGVldCkuIEVhY2ggdGl0bGUgc2hvd3MKICBmdWxs
+X25hbWUgZnJvbSBkYXRhLmpzb24gKG5hbWUgaXMgdGhlIGZhbGxiYWNrIHdoZW4gZnVsbF9uYW1lIGlzIGVtcHR5KS4KICBGZWF0dXJlZCB0aXRsZXMgYW5k
+IHRoZSB0aXRsZXMgb24gdGhlIG90aGVyIHZpZXdzIHdyYXAgdG8gYXQgbW9zdCB0d28gbGluZXMKICB3aXRoIHRoZSBmcmFtZXdvcmsgQ2xhbXAgZW5naW5l
+IChkYXRhLWNsYW1wPSIyIik6IGl0IGN1dHMgYXQgdGhlIGxpbmUgbGltaXQKICB3aXRoIGFuIGVsbGlwc2lzIGFuZCBrZWVwcyB0aGUgZnVsbCB0aXRsZSBp
+biBkYXRhLWNsYW1wLW9yaWdpbmFsLiBUaGUgMTIKICBhZGRpdGlvbmFsIHRpdGxlcyBpbiB0aGUgRnVsbCBzdHJpcCBzdGF5IG9uIG9uZSBsaW5lIChkYXRh
+LWNsYW1wPSIxIiksIHNvCiAgZWFjaCByb3cga2VlcHMgYSBmaXhlZCBoZWlnaHQuIFNob3J0IHRpdGxlcyBzdGF5IG9uIG9uZSBsaW5lLgogIFRoZSBtYXJr
+dXAgdXNlcyBubyBpbmxpbmUgc3R5bGVzIGFuZCBubyBzdHlsZSBibG9jay4gRGVzY3JpcHRpb25zIHVzZSB3b3JkCiAgdHJ1bmNhdGlvbiB3aXRoIGEgcmVh
+bCAi4oCmIjsgdGV4dC0tcmVndWxhciBrZWVwcyBib3RoIHdlaWdodHMgYXQgNDAwLgp7JS0gZW5kY29tbWVudCAtJX0KeyUgdGVtcGxhdGUgbWFpbiAlfQp7
+JS0gYXNzaWduIGdhbWVzX2xpc3QgPSBnYW1lcyB8IGRlZmF1bHQ6IG1lcmdlX3ZhcmlhYmxlcy5nYW1lcyAtJX0KeyUtIGFzc2lnbiB3ZWVrX3RleHQgPSB3
+ZWVrIHwgZGVmYXVsdDogbWVyZ2VfdmFyaWFibGVzLndlZWsgLSV9CnslLSBhc3NpZ24gcXJfaW1nID0gcXIgfCBkZWZhdWx0OiBtZXJnZV92YXJpYWJsZXMu
+cXIgLSV9CnslLSBhc3NpZ24gcXJfaW1nX2xnID0gcXJfbGcgfCBkZWZhdWx0OiBtZXJnZV92YXJpYWJsZXMucXJfbGcgLSV9CjxkaXYgY2xhc3M9ImxheW91
+dCBsYXlvdXQtLWNvbCBsYXlvdXQtLXN0cmV0Y2gteCB7JSBpZiB2aWV3ID09ICdmdWxsJyAlfWdhcC0tbWVkaXVteyUgZWxzZSAlfWdhcC0tc21hbGx7JSBl
+bmRpZiAlfSI+CnslLSBpZiB2aWV3ID09ICJmdWxsIiAlfQogIDxkaXYgY2xhc3M9ImdyaWQgZ3JpZC0tY29scy00IGxnOnBvcnRyYWl0OmdyaWQtLWNvbHMt
+MiBnYXAtLXNtYWxsIj4KICAgIHslLSBmb3IgZyBpbiBnYW1lc19saXN0IGxpbWl0OiA0ICV9CiAgICB7JS0gYXNzaWduIGdhbWVfdGl0bGUgPSBnLmZ1bGxf
+bmFtZSB8IGRlZmF1bHQ6IGcubmFtZSAtJX0KICAgIDxkaXYgY2xhc3M9ImZsZXggZmxleC0tY29sIGZsZXgtLWNlbnRlci14IGZsZXgtLXRvcCBnYXAtLXhz
+bWFsbCB3LS1mdWxsIGgtLWZ1bGwgdy0tbWluLTAiPgogICAgICA8aW1nIGNsYXNzPSJpbWFnZSBpbWFnZS1kaXRoZXIgcm91bmRlZCB3LS0zNiBoLS0zNiBs
+Zzp3LS02MCBsZzpoLS02MCBzaHJpbmstMCIgc3JjPSJ7eyBnLmNvdmVyIH19IiBhbHQ9IkNvdmVyIG9mIHt7IGcuZnVsbF9uYW1lIHwgZXNjYXBlIH19Ij4K
+ICAgICAgPHNwYW4gY2xhc3M9InRpdGxlIHRleHQtLWJhc2UgdGV4dC0tcmVndWxhciBsZzp0ZXh0LS1sYXJnZSB3LS1mdWxsIHctLW1pbi0wIiBkYXRhLWNs
+YW1wPSIyIj57eyBnYW1lX3RpdGxlIHwgZXNjYXBlIH19PC9zcGFuPgogICAgICB7JS0gaWYgZy5kZXNjcmlwdGlvbiAlfQogICAgICA8c3BhbiBjbGFzcz0i
+ZGVzY3JpcHRpb24gdGV4dC0tc21hbGwgdGV4dC0tcmVndWxhciB3LS1mdWxsIGxnOmhpZGRlbiI+e3sgZy5kZXNjcmlwdGlvbiB8IHRydW5jYXRld29yZHM6
+IDEyLCAi4oCmIiB8IGVzY2FwZSB9fTwvc3Bhbj4KICAgICAgPHNwYW4gY2xhc3M9ImRlc2NyaXB0aW9uIGRlc2NyaXB0aW9uLS1sYXJnZSB0ZXh0LS1yZWd1
+bGFyIHctLWZ1bGwgaGlkZGVuIGxnOmJsb2NrIj57eyBnLmRlc2NyaXB0aW9uIHwgdHJ1bmNhdGV3b3JkczogMjAsICLigKYiIHwgZXNjYXBlIH19PC9zcGFu
+PgogICAgICB7JS0gZW5kaWYgJX0KICAgIDwvZGl2PgogICAgeyUtIGVuZGZvciAlfQogIDwvZGl2PgogIDxkaXYgY2xhc3M9ImZsZXggZmxleC0tcm93IGZs
+ZXgtLXRvcCBnYXAtLVsxMnB4XSB3LS1mdWxsIj4KICAgIDxkaXYgY2xhc3M9ImZsZXggZmxleC0tY29sIGZsZXgtLWxlZnQgZmxleC0tdG9wIGdhcC0teHNt
+YWxsIGxnOmdhcC0tc21hbGwgbGc6bGFuZHNjYXBlOmdhcC0tbWVkaXVtIHctLWZ1bGwgaC0tZnVsbCB3LS1taW4tMCI+CiAgICAgIHslLSBmb3IgZyBpbiBn
+YW1lc19saXN0IGxpbWl0OiA2IG9mZnNldDogNCAlfQogICAgICB7JS0gYXNzaWduIGdhbWVfdGl0bGUgPSBnLmZ1bGxfbmFtZSB8IGRlZmF1bHQ6IGcubmFt
+ZSAtJX0KICAgICAgeyUtIGFzc2lnbiByYW5rX251bWJlciA9IGZvcmxvb3AuaW5kZXggfCBwbHVzOiA0IC0lfQogICAgICA8c3BhbiBjbGFzcz0idGl0bGUg
+dGV4dC0tYmFzZSB0ZXh0LS1yZWd1bGFyIHctLWZ1bGwgdy0tbWluLTAiIGRhdGEtY2xhbXA9IjEiPnt7IHJhbmtfbnVtYmVyIH19LiB7eyBnYW1lX3RpdGxl
+IHwgZXNjYXBlIH19PC9zcGFuPgogICAgICB7JS0gZW5kZm9yICV9CiAgICA8L2Rpdj4KICAgIDxkaXYgY2xhc3M9ImZsZXggZmxleC0tY29sIGZsZXgtLWxl
+ZnQgZmxleC0tdG9wIGdhcC0teHNtYWxsIGxnOmdhcC0tc21hbGwgbGc6bGFuZHNjYXBlOmdhcC0tbWVkaXVtIHctLWZ1bGwgaC0tZnVsbCB3LS1taW4tMCI+
+CiAgICAgIHslLSBmb3IgZyBpbiBnYW1lc19saXN0IGxpbWl0OiA2IG9mZnNldDogMTAgJX0KICAgICAgeyUtIGFzc2lnbiBnYW1lX3RpdGxlID0gZy5mdWxs
+X25hbWUgfCBkZWZhdWx0OiBnLm5hbWUgLSV9CiAgICAgIHslLSBhc3NpZ24gcmFua19udW1iZXIgPSBmb3Jsb29wLmluZGV4IHwgcGx1czogMTAgLSV9CiAg
+ICAgIDxzcGFuIGNsYXNzPSJ0aXRsZSB0ZXh0LS1iYXNlIHRleHQtLXJlZ3VsYXIgdy0tZnVsbCB3LS1taW4tMCIgZGF0YS1jbGFtcD0iMSI+e3sgcmFua19u
+dW1iZXIgfX0uIHt7IGdhbWVfdGl0bGUgfCBlc2NhcGUgfX08L3NwYW4+CiAgICAgIHslLSBlbmRmb3IgJX0KICAgIDwvZGl2PgogICAgPGRpdiBjbGFzcz0i
+ZmxleCBmbGV4LS1jb2wgZmxleC0tY2VudGVyLXggZmxleC0tYm90dG9tIGdhcC0teHNtYWxsIGgtLWZ1bGwgc2hyaW5rLTAiPgogICAgICB7JS0gaWYgcXJf
+aW1nICV9CiAgICAgIDxpbWcgY2xhc3M9ImltYWdlIHctLTI0IGgtLTI0IGxnOmhpZGRlbiIgc3JjPSJ7eyBxcl9pbWcgfX0iIGFsdD0iUVIgY29kZTogZnVs
+bCB3ZWVrbHkgbGlzdCBvbiBUcmVuZGluZyBCb2FyZCBHYW1lcyI+CiAgICAgIHslLSBlbmRpZiAlfQogICAgICB7JS0gaWYgcXJfaW1nX2xnICV9CiAgICAg
+IDxpbWcgY2xhc3M9ImltYWdlIGhpZGRlbiBsZzpibG9jayB3LS0zMiBoLS0zMiIgc3JjPSJ7eyBxcl9pbWdfbGcgfX0iIGFsdD0iUVIgY29kZTogZnVsbCB3
+ZWVrbHkgbGlzdCBvbiBUcmVuZGluZyBCb2FyZCBHYW1lcyI+CiAgICAgIHslLSBlbmRpZiAlfQogICAgPC9kaXY+CiAgPC9kaXY+CnslLSBlbHNpZiB2aWV3
+ID09ICJoYWxmX2hvcml6b250YWwiICV9CiAgPGRpdiBjbGFzcz0iZ3JpZCBncmlkLS1jb2xzLTUgZ2FwLS1zbWFsbCBsZzpnYXAtLW1lZGl1bSI+CiAgICB7
+JS0gZm9yIGcgaW4gZ2FtZXNfbGlzdCBsaW1pdDogNSAlfQogICAgeyUtIGFzc2lnbiBnYW1lX3RpdGxlID0gZy5mdWxsX25hbWUgfCBkZWZhdWx0OiBnLm5h
+bWUgLSV9CiAgICA8ZGl2IGNsYXNzPSJmbGV4IGZsZXgtLWNvbCBmbGV4LS1jZW50ZXIteCBmbGV4LS10b3AgZ2FwLS14c21hbGwgdy0tZnVsbCBoLS1mdWxs
+IHctLW1pbi0wIj4KICAgICAgPGltZyBjbGFzcz0iaW1hZ2UgaW1hZ2UtZGl0aGVyIHJvdW5kZWQgdy0tMzIgaC0tMzIgbGc6dy0tNDggbGc6aC0tNDggbGc6
+cG9ydHJhaXQ6dy0tMzIgbGc6cG9ydHJhaXQ6aC0tMzIgc2hyaW5rLTAiIHNyYz0ie3sgZy5jb3ZlciB9fSIgYWx0PSJDb3ZlciBvZiB7eyBnLmZ1bGxfbmFt
+ZSB8IGVzY2FwZSB9fSI+CiAgICAgIDxzcGFuIGNsYXNzPSJ0aXRsZSB0ZXh0LS1iYXNlIHRleHQtLXJlZ3VsYXIgdy0tZnVsbCB3LS1taW4tMCIgZGF0YS1j
+bGFtcD0iMiIgZGF0YS1jbGFtcC1sZz0iMyIgZGF0YS1jbGFtcC1sZy1wb3J0cmFpdD0iNSI+e3sgZ2FtZV90aXRsZSB8IGVzY2FwZSB9fTwvc3Bhbj4KICAg
+ICAgeyUtIGlmIGcuZGVzY3JpcHRpb24gJX0KICAgICAgPHNwYW4gY2xhc3M9ImRlc2NyaXB0aW9uIGRlc2NyaXB0aW9uLS1sYXJnZSB0ZXh0LS1yZWd1bGFy
+IHctLWZ1bGwgaGlkZGVuIGxnOnBvcnRyYWl0OmJsb2NrIj57eyBnLmRlc2NyaXB0aW9uIHwgdHJ1bmNhdGV3b3JkczogMTIsICLigKYiIHwgZXNjYXBlIH19
+PC9zcGFuPgogICAgICB7JS0gZW5kaWYgJX0KICAgIDwvZGl2PgogICAgeyUtIGVuZGZvciAlfQogIDwvZGl2Pgp7JS0gZWxzaWYgdmlldyA9PSAiaGFsZl92
+ZXJ0aWNhbCIgJX0KICA8ZGl2IGNsYXNzPSJmbGV4IGZsZXgtLWNvbCBmbGV4LS1ldmVubHkgZ2FwLS1zbWFsbCB3LS1mdWxsIGdyb3cgaC0tbWluLTAiPgog
+ICAgeyUtIGZvciBnIGluIGdhbWVzX2xpc3QgbGltaXQ6IDUgJX0KICAgIHslLSBhc3NpZ24gZ2FtZV90aXRsZSA9IGcuZnVsbF9uYW1lIHwgZGVmYXVsdDog
+Zy5uYW1lIC0lfQogICAgPGRpdiBjbGFzcz0iZmxleCBmbGV4LS1yb3cgZmxleC0tY2VudGVyLXkgZ2FwLS1zbWFsbCB3LS1mdWxsIHctLW1pbi0wIj4KICAg
+ICAgPGltZyBjbGFzcz0iaW1hZ2UgaW1hZ2UtZGl0aGVyIHJvdW5kZWQgdy0tMTIgaC0tMTIgbGc6dy0tMjggbGc6aC0tMjggbGc6cG9ydHJhaXQ6dy0tMzIg
+bGc6cG9ydHJhaXQ6aC0tMzIgc2hyaW5rLTAiIHNyYz0ie3sgZy5jb3ZlciB9fSIgYWx0PSJDb3ZlciBvZiB7eyBnLmZ1bGxfbmFtZSB8IGVzY2FwZSB9fSI+
+CiAgICAgIDxkaXYgY2xhc3M9ImZsZXggZmxleC0tY29sIGZsZXgtLWxlZnQgdy0tbWluLTAgZ3JvdyI+CiAgICAgICAgPHNwYW4gY2xhc3M9InRpdGxlIHRl
+eHQtLWJhc2UgdGV4dC0tcmVndWxhciB3LS1mdWxsIHctLW1pbi0wIiBkYXRhLWNsYW1wPSIyIj57eyBnYW1lX3RpdGxlIHwgZXNjYXBlIH19PC9zcGFuPgog
+ICAgICAgIHslLSBpZiBnLmRlc2NyaXB0aW9uICV9CiAgICAgICAgPHNwYW4gY2xhc3M9ImRlc2NyaXB0aW9uIHRleHQtLXNtYWxsIHRleHQtLXJlZ3VsYXIg
+dy0tZnVsbCI+e3sgZy5kZXNjcmlwdGlvbiB8IHRydW5jYXRld29yZHM6IDExLCAi4oCmIiB8IGVzY2FwZSB9fTwvc3Bhbj4KICAgICAgICB7JS0gZW5kaWYg
+JX0KICAgICAgPC9kaXY+CiAgICA8L2Rpdj4KICAgIHslLSBlbmRmb3IgJX0KICA8L2Rpdj4KeyUtIGVsc2lmIHZpZXcgPT0gInF1YWRyYW50IiAlfQogIDxk
+aXYgY2xhc3M9ImZsZXggZmxleC0tY29sIGZsZXgtLWV2ZW5seSBnYXAtLW5vbmUgdy0tZnVsbCBncm93IGgtLW1pbi0wIj4KICAgIHslLSBmb3IgZyBpbiBn
+YW1lc19saXN0IGxpbWl0OiA1ICV9CiAgICB7JS0gYXNzaWduIGdhbWVfdGl0bGUgPSBnLmZ1bGxfbmFtZSB8IGRlZmF1bHQ6IGcubmFtZSAtJX0KICAgIDxk
+aXYgY2xhc3M9ImZsZXggZmxleC0tcm93IGZsZXgtLWNlbnRlci15IGdhcC0tc21hbGwgdy0tZnVsbCB3LS1taW4tMCI+CiAgICAgIDxpbWcgY2xhc3M9Imlt
+YWdlIGltYWdlLWRpdGhlciByb3VuZGVkIHctLTYgaC0tNiBsZzp3LS0xNCBsZzpoLS0xNCBsZzpwb3J0cmFpdDp3LS0xNiBsZzpwb3J0cmFpdDpoLS0xNiBz
+aHJpbmstMCIgc3JjPSJ7eyBnLmNvdmVyIH19IiBhbHQ9IkNvdmVyIG9mIHt7IGcuZnVsbF9uYW1lIHwgZXNjYXBlIH19Ij4KICAgICAgPHNwYW4gY2xhc3M9
+InRpdGxlIHRleHQtLWJhc2UgdGV4dC0tcmVndWxhciB3LS1taW4tMCBncm93IiBkYXRhLWNsYW1wPSIyIj57eyBnYW1lX3RpdGxlIHwgZXNjYXBlIH19PC9z
+cGFuPgogICAgPC9kaXY+CiAgICB7JS0gZW5kZm9yICV9CiAgPC9kaXY+CnslLSBlbmRpZiAlfQo8L2Rpdj4KeyUtIGlmIHNob3dUaXRsZUJhciAlfQo8ZGl2
+IGNsYXNzPSJ0aXRsZV9iYXIiPgogIDxzcGFuIGNsYXNzPSJ0aXRsZSI+VHJlbmRpbmcgQm9hcmQgR2FtZXM8L3NwYW4+CiAgeyUtIGlmIHZpZXcgPT0gImhh
+bGZfdmVydGljYWwiIG9yIHZpZXcgPT0gInF1YWRyYW50IiAlfQogIDxzcGFuIGNsYXNzPSJpbnN0YW5jZSI+e3sgd2Vla190ZXh0IHwgZXNjYXBlIH19PC9z
+cGFuPgogIHslLSBlbHNlICV9CiAgPHNwYW4gY2xhc3M9Imluc3RhbmNlIj5XZWVrIGVuZGluZyB7eyB3ZWVrX3RleHQgfCBlc2NhcGUgfX08L3NwYW4+CiAg
+eyUtIGVuZGlmICV9CjwvZGl2Pgp7JS0gZW5kaWYgJX0KeyUtIGVuZHRlbXBsYXRlIC0lfQo=
