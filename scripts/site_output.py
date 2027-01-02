@@ -147,22 +147,36 @@ def _get_json(path: str):
     raise ValueError(errors[-1] if errors else f"GET {path} failed")
 
 
-def read_description(game_id: str, full_name: str) -> str | None:
-    """Read the short BGG description for one game."""
+def item_original_image(data: dict, full_name: str, game_id: str) -> str | None:
+    """Read the original (full size) BGG image URL for one game, if present."""
+    item = data.get("item") if isinstance(data, dict) else None
+    if not isinstance(item, dict) or str(item.get("id")) != game_id:
+        raise ValueError(f"{full_name}: game {game_id} not in the BGG geekitems answer")
+    images = item.get("images") if isinstance(item.get("images"), dict) else {}
+    value = images.get("original")
+    if not isinstance(value, str) or not value.startswith("https://cf.geekdo-images.com/"):
+        return None
+    return value
+
+
+def read_description(game_id: str, full_name: str) -> tuple[str | None, str | None]:
+    """Read the short BGG description and original image URL for one game."""
     data = _get_json(f"/api/geekitems?objectid={game_id}&objecttype=thing")
     time.sleep(0.15)
-    return item_description(data, full_name, game_id)
+    return item_description(data, full_name, game_id), item_original_image(data, full_name, game_id)
 
 
 def add_descriptions(games: list[dict]) -> None:
-    """Add and check the short BGG description for every weekly game."""
+    """Add and check the short BGG description and original cover URL for every weekly game."""
     for game in games:
         game_id = str(game.get("bgg_url", "")).rsplit("/", 1)[-1]
         full_name = game.get("full_name") or ""
         if not game_id.isdigit():
             raise ValueError(f"{full_name or 'game'}: bad BGG link {game.get('bgg_url')!r}")
-        game["description"] = read_description(game_id, full_name)
+        description, original_image = read_description(game_id, full_name)
+        game["description"] = description
         validate_description(game, f"full list game {game.get('rank')}")
+        game["original_image_url"] = original_image
 
 
 def description_html(game: dict) -> str:
@@ -509,5 +523,3 @@ def write_site(out_dir: Path, week: str, list_id: str, list_name: str, games: li
         out_dir / "index.html",
         render_page(week, list_name, list_id, full_games, older, is_home=True).encode("utf-8"),
     )
-
-
