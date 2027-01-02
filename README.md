@@ -128,7 +128,7 @@ top covers are 72 (`lg:portrait:w--72 lg:portrait:h--72`, 518 px square) in
 portrait, the featured titles use `lg:text--large` (21 px;
 the framework stylesheet lets `text--base` win over `lg:title--base`, so
 `lg:text--large` is used instead), the featured descriptions use
-`description--large` (16 px), and the two strip lists get `lg:landscape:gap--medium`
+`description--large` (16 px), and the two strip lists get `lg:landscape:gap--xlarge`
 and `lg:landscape:text--large` (21 px, one line each).
 On Half H on TRMNL X (landscape and portrait), the titles add
 `lg:text--large` (21 px). On Half H in TRMNL X portrait only, each game also
